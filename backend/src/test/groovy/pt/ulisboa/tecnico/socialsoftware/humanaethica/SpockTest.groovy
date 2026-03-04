@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.crypto.password.PasswordEncoder
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.dto.ActivityDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.assessment.AssessmentRepository
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.assessment.AssessmentService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.assessment.domain.Assessment
@@ -336,5 +337,17 @@ class SpockTest extends Specification {
 
     }
 
+    // shift
+
+    public static final String SHIFT_LOCATION_1 = "shift region 1"
+
+    def createShiftDto(startTime, endTime, location, participantsNumberLimit) {
+        def shiftDto = new ShiftDto()
+        shiftDto.setStartTime(DateHandler.toISOString(startTime))
+        shiftDto.setEndTime(DateHandler.toISOString(endTime))
+        shiftDto.setLocation(location)
+        shiftDto.setParticipantsNumberLimit(participantsNumberLimit)
+        shiftDto
+    }
 
 }
