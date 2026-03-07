@@ -339,7 +339,7 @@ class SpockTest extends Specification {
 
     // shift
 
-    public static final String SHIFT_LOCATION_1 = "shift region 1"
+    public static final String SHIFT_LOCATION_1 = "this is a shift location 1"
 
     def createShiftDto(startTime, endTime, location, participantsNumberLimit) {
         def shiftDto = new ShiftDto()
