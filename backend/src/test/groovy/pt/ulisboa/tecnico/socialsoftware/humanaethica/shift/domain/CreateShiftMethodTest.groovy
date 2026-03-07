@@ -17,6 +17,7 @@ import java.time.LocalDateTime
 @DataJpaTest
 class CreateShiftMethodTest extends SpockTest {
     Activity activity = Mock()
+    Shift otherShift = Mock()
     def shiftDto
 
     def setup() {
@@ -108,6 +109,74 @@ class CreateShiftMethodTest extends SpockTest {
         result.contains("endTime='null'")
         result.contains("participantsNumberLimit=null")
         result.contains("location=null")
+    }
+
+    @Unroll
+    def "create shift and violate invariants location should be defined and have 20 to 200 characters: location=#location"() {
+        given:
+        activity.getName() >> ACTIVITY_NAME_1
+        and: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setLocation(location)
+        shiftDto.setParticipantsNumberLimit(1)
+        shiftDto.setStartTime(DateHandler.toISOString(IN_TWO_DAYS))
+        shiftDto.setEndTime(DateHandler.toISOString(IN_THREE_DAYS))
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_LOCATION_INVALID
+
+        where:
+        location << ["a"*201, "a"*19, null, " "*20]
+    }
+
+    @Unroll
+    def "create shift and violate invariants participantsLimit should be defined: limit=#limit"() {
+        given:
+        activity.getName() >> ACTIVITY_NAME_1
+        and: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+        shiftDto.setParticipantsNumberLimit(limit)
+        shiftDto.setStartTime(DateHandler.toISOString(IN_TWO_DAYS))
+        shiftDto.setEndTime(DateHandler.toISOString(IN_THREE_DAYS))
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_LIMIT_SHOULD_BE_DEFINED
+
+        where:
+        limit << [null]
+    }
+
+    @Unroll
+    def "create shift and violate invariants start and end times should be valid: start=#start | end=#end"() {
+        given: "a shift dto with invalid date field"
+        shiftDto = new ShiftDto()
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+        shiftDto.setParticipantsNumberLimit(1)
+        shiftDto.setStartTime(start)
+        shiftDto.setEndTime(end)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_INVALID_TIME
+
+        where:
+        invalidField | start                                      | end
+        'start'      | null                                       | DateHandler.toISOString(IN_THREE_DAYS)
+        'start'      | 'invalid-start-time'                       | DateHandler.toISOString(IN_THREE_DAYS)
+        'end'        | DateHandler.toISOString(IN_TWO_DAYS)       | null
+        'end'        | DateHandler.toISOString(IN_TWO_DAYS)       | 'invalid-end-time'
     }
 
     @TestConfiguration
