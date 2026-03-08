@@ -27,7 +27,7 @@ public class Shift {
 
     public Shift() {
     }
-    
+
     public Shift(Activity activity, ShiftDto shiftDto) {
         setActivity(activity);
         setStartTime(DateHandler.toLocalDateTime(shiftDto.getStartTime()));
@@ -47,7 +47,7 @@ public class Shift {
     }
 
     public void setParticipantsLimit(Integer participantsLimit) {
-       this.participantsLimit = participantsLimit;
+        this.participantsLimit = participantsLimit;
     }
 
     public String getLocation() {
@@ -55,7 +55,7 @@ public class Shift {
     }
 
     public void setLocation(String location) {
-       this.location = location;
+        this.location = location;
     }
 
     public LocalDateTime getStartTime() {
@@ -80,6 +80,12 @@ public class Shift {
 
     public Activity getActivity() {
         return activity;
+    }
+
+    private void startBeforeEnd() {
+        if (!this.startTime.isBefore(this.endTime)) {
+            throw new HEException(SHIFT_START_AFTER_END);
+        }
     }
 
     public void startingDateIsRequired() {
@@ -118,5 +124,6 @@ public class Shift {
         locationIsRequired();
         participantsLimitIsRequired();
         locationLengthIsValid();
+        startBeforeEnd();
     }
 }
