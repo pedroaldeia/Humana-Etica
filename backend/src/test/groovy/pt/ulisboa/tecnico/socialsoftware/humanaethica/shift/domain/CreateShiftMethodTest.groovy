@@ -41,6 +41,30 @@ class CreateShiftMethodTest extends SpockTest {
         result.getEndTime() == IN_THREE_DAYS
     }
 
+    def "create shift violate date precedence invariants : start=#start | end=#end"() {
+        given:
+        activity.getName() >> ACTIVITY_NAME_2
+        
+        and: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+        shiftDto.setParticipantsNumberLimit(1)
+        shiftDto.setStartTime(start instanceof LocalDateTime ? DateHandler.toISOString(start) : start as String)
+        shiftDto.setEndTime(end instanceof LocalDateTime ? DateHandler.toISOString(end) : end as String)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == errorMessage
+
+        where:
+        start       | end         || errorMessage
+        IN_TWO_DAYS | NOW         || ErrorMessage.SHIFT_START_AFTER_END
+        IN_TWO_DAYS | IN_TWO_DAYS || ErrorMessage.SHIFT_START_AFTER_END
+    }
+
     def "create ShiftDto from Shift domain object"() {
         given: "a shift domain object"
         def shift = new Shift(activity, shiftDto)
