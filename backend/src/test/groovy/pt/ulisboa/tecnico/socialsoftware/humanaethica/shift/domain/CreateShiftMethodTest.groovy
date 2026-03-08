@@ -180,6 +180,28 @@ class CreateShiftMethodTest extends SpockTest {
     }
 
     @Unroll
+    def "create shift and violate invariants participantsLimit should be greater than zero: limit=#limit"() {
+        given:
+        activity.getName() >> ACTIVITY_NAME_1
+        and: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+        shiftDto.setParticipantsNumberLimit(limit)
+        shiftDto.setStartTime(DateHandler.toISOString(IN_TWO_DAYS))
+        shiftDto.setEndTime(DateHandler.toISOString(IN_THREE_DAYS))
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_PARTICIPANTS_GREATER_THAN_ZERO
+
+        where:
+        limit << [0, -1, -10]
+    }
+
+    @Unroll
     def "create shift and violate invariants start and end times should be valid: start=#start | end=#end"() {
         given: "a shift dto with invalid date field"
         shiftDto = new ShiftDto()

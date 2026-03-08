@@ -10,7 +10,6 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 
 import java.time.LocalDateTime;
 
-
 @Entity
 @Table(name = "shift")
 public class Shift {
@@ -83,7 +82,7 @@ public class Shift {
     }
 
     private void startBeforeEnd() {
-        if (!this.startTime.isBefore(this.endTime)) {
+        if (!this.getStartTime().isBefore(this.endTime)) {
             throw new HEException(SHIFT_START_AFTER_END);
         }
     }
@@ -118,6 +117,12 @@ public class Shift {
         }
     }
 
+    private void participantsLimitGreaterThanZero() {
+        if (this.getParticipantsLimit() <= 0) {
+            throw new HEException(SHIFT_PARTICIPANTS_GREATER_THAN_ZERO);
+        }
+    }
+
     public void invariantsCheck() {
         startingDateIsRequired();
         endingDateIsRequired();
@@ -125,5 +130,6 @@ public class Shift {
         participantsLimitIsRequired();
         locationLengthIsValid();
         startBeforeEnd();
+        participantsLimitGreaterThanZero();
     }
 }
