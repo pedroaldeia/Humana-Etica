@@ -1,14 +1,23 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain;
 
-import jakarta.persistence.*;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
-
-import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
-
 import java.time.LocalDateTime;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_INVALID_TIME;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_LOCATION_INVALID;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_PARTICIPANTS_GREATER_THAN_ZERO;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_PARTICIPANTS_LIMIT_SHOULD_BE_DEFINED;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_SHOULD_BE_COMPRISED_WITHIN_ACTIVITY_DATES;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_START_AFTER_END;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 
 @Entity
 @Table(name = "shift")
@@ -122,7 +131,13 @@ public class Shift {
             throw new HEException(SHIFT_PARTICIPANTS_GREATER_THAN_ZERO);
         }
     }
-
+    
+    private void datesComprisedWithinActivityDates() {
+        if (getStartTime().isBefore(getActivity().getStartingDate()) || getEndTime().isAfter(getActivity().getEndingDate())) {
+            throw new HEException(SHIFT_SHOULD_BE_COMPRISED_WITHIN_ACTIVITY_DATES);
+        }
+    }
+    
     public void invariantsCheck() {
         startingDateIsRequired();
         endingDateIsRequired();
@@ -131,5 +146,6 @@ public class Shift {
         locationLengthIsValid();
         startBeforeEnd();
         participantsLimitGreaterThanZero();
+        datesComprisedWithinActivityDates();
     }
 }

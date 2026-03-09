@@ -73,6 +73,7 @@ public enum ErrorMessage {
     SHIFT_INVALID_TIME("Date format for %s invalid"),
     SHIFT_START_AFTER_END("A data de início de um Shift deve ser anterior à data de fim do Shift"),
     SHIFT_PARTICIPANTS_GREATER_THAN_ZERO("Participants limit should be greater than zero"),
+    SHIFT_SHOULD_BE_COMPRISED_WITHIN_ACTIVITY_DATES("Shift times should be comprised within activity dates"),
     ;
 
     public final String label;

@@ -27,6 +27,9 @@ class CreateShiftMethodTest extends SpockTest {
         shiftDto.participantsNumberLimit = 2
         shiftDto.startTime = DateHandler.toISOString(IN_TWO_DAYS)
         shiftDto.endTime = DateHandler.toISOString(IN_THREE_DAYS)
+        and: "activity"
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
     }
 
     def "create shift with valid data"() {
@@ -223,6 +226,27 @@ class CreateShiftMethodTest extends SpockTest {
         'start'      | 'invalid-start-time'                       | DateHandler.toISOString(IN_THREE_DAYS)
         'end'        | DateHandler.toISOString(IN_TWO_DAYS)       | null
         'end'        | DateHandler.toISOString(IN_TWO_DAYS)       | 'invalid-end-time'
+    }
+
+    def "create shift and violate shift times comprised within activity period invariant: start=#start | end=#end"() {
+        given:
+        activity.getStartingDate() >> IN_TWO_DAYS
+        activity.getEndingDate() >> IN_THREE_DAYS
+        and:
+        shiftDto.setStartTime(start)
+        shiftDto.setEndTime(end)
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_SHOULD_BE_COMPRISED_WITHIN_ACTIVITY_DATES
+
+        where:
+        start                                  | end
+        DateHandler.toISOString(ONE_DAY_AGO)    | DateHandler.toISOString(IN_TWO_DAYS)
+        DateHandler.toISOString(IN_TWO_DAYS)   | DateHandler.toISOString(IN_FOUR_DAYS)
+        DateHandler.toISOString(IN_ONE_DAY)    | DateHandler.toISOString(IN_FOUR_DAYS)
     }
 
     @TestConfiguration
