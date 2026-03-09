@@ -8,6 +8,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.dto.ActivityDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.domain.Theme
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 import spock.lang.Unroll
@@ -243,6 +244,72 @@ class CreateActivityMethodTest extends SpockTest {
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.ACTIVITY_ALREADY_EXISTS
+    }
+
+    def "get shifts returns empty list on new activity"() {
+        given:
+        otherActivity.getName() >> ACTIVITY_NAME_2
+        institution.getActivities() >> [otherActivity]
+        theme.getState() >> Theme.State.APPROVED
+        def activity = new Activity(activityDto, institution, [theme])
+
+        when:
+        def shifts = activity.getShifts()
+
+        then:
+        shifts != null
+        shifts.isEmpty()
+    }
+
+    def "add shift adds it to the activity shifts list"() {
+        given:
+        otherActivity.getName() >> ACTIVITY_NAME_2
+        institution.getActivities() >> [otherActivity]
+        theme.getState() >> Theme.State.APPROVED
+        def activity = new Activity(activityDto, institution, [theme])
+        def shift = Mock(Shift)
+
+        when:
+        activity.addShift(shift)
+
+        then:
+        activity.getShifts().size() == 1
+        activity.getShifts().contains(shift)
+    }
+
+    def "remove shift removes it from the activity shifts list"() {
+        given:
+        otherActivity.getName() >> ACTIVITY_NAME_2
+        institution.getActivities() >> [otherActivity]
+        theme.getState() >> Theme.State.APPROVED
+        def activity = new Activity(activityDto, institution, [theme])
+        def shift = Mock(Shift)
+        activity.addShift(shift)
+
+        when:
+        activity.removeShift(shift)
+
+        then:
+        activity.getShifts().isEmpty()
+    }
+
+    def "set shifts replaces the shifts list"() {
+        given:
+        otherActivity.getName() >> ACTIVITY_NAME_2
+        institution.getActivities() >> [otherActivity]
+        theme.getState() >> Theme.State.APPROVED
+        def activity = new Activity(activityDto, institution, [theme])
+        def shift1 = Mock(Shift)
+        def shift2 = Mock(Shift)
+        activity.addShift(shift1)
+
+        when:
+        activity.setShifts([shift2])
+
+        then:
+        activity.getShifts().size() == 1
+        activity.getShifts().contains(shift2)
+        !activity.getShifts().contains(shift1)
     }
 
     @TestConfiguration
