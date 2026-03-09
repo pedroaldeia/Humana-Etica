@@ -42,6 +42,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.repository.Activi
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.ActivityService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.repository.ThemeRepository
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.ThemeService
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.ShiftService;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.Mailer
 import spock.lang.Specification
@@ -339,6 +341,11 @@ class SpockTest extends Specification {
     }
 
     // shift
+
+    @Autowired
+    ShiftService shiftService
+    @Autowired
+    ShiftRepository shiftRepository;
 
     public static final String SHIFT_LOCATION_1 = "this is a shift location 1"
 
