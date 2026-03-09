@@ -76,6 +76,7 @@ public enum ErrorMessage {
     SHIFT_PARTICIPANTS_GREATER_THAN_ZERO("Participants limit should be greater than zero"),
     SHIFT_SHOULD_BE_COMPRISED_WITHIN_ACTIVITY_DATES("Shift times should be comprised within activity dates"),
     ACTIVITY_NOT_APPROVED("Activity %s is not yet approved"),
+    SHIFT_EXCEEDS_CAPACITY("Shift participants limit exceeds total activity participants limit"),
     ;
 
     public final String label;

@@ -10,6 +10,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ACTIVITY_NOT_APPROVED;
+
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_EXCEEDS_CAPACITY;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_INVALID_TIME;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_LOCATION_INVALID;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_PARTICIPANTS_GREATER_THAN_ZERO;
@@ -145,6 +147,20 @@ public class Shift {
         }
     }
 
+
+    private void verifyActivityParticipantsLimit() {
+        int activityParticipantsLimit = activity.getParticipantsNumberLimit();
+        if ( this.participantsLimit > activityParticipantsLimit) {
+            throw new HEException(SHIFT_EXCEEDS_CAPACITY);
+        }
+        int totalActivityShiftParticipantsLimit = activity.getShifts().stream()
+                .mapToInt(Shift::getParticipantsLimit)
+                .sum() + this.participantsLimit;
+        if (totalActivityShiftParticipantsLimit > activityParticipantsLimit) {
+            throw new HEException(SHIFT_EXCEEDS_CAPACITY);
+        }
+    }
+    
     public void invariantsCheck() {
         startingDateIsRequired();
         endingDateIsRequired();
@@ -155,5 +171,6 @@ public class Shift {
         participantsLimitGreaterThanZero();
         datesComprisedWithinActivityDates();
         notApproved();
+        verifyActivityParticipantsLimit();
     }
 }

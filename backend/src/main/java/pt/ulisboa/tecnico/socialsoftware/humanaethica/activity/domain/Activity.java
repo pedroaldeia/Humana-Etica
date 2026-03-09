@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.dto.ActivityDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.report.domain.Report;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
@@ -54,6 +55,9 @@ public class Activity {
 
     @OneToMany(mappedBy = "activity")
     private List<Report> reports = new ArrayList<>();
+    
+    @OneToMany(mappedBy = "activity")
+    private List<Shift> shifts = new ArrayList<>();
 
     public Activity() {
     }
@@ -248,6 +252,22 @@ public class Activity {
 
     public void removeReport(Report report) {
         this.reports.remove(report);
+    }
+    
+    public List<Shift> getShifts() {
+        return shifts;
+    }
+
+    public void setShifts(List<Shift> shifts) {
+        this.shifts = shifts;
+    }
+
+    public void addShift(Shift shift) {
+        this.shifts.add(shift);
+    }
+
+    public void removeShift(Shift shift) {
+        this.shifts.remove(shift);
     }
 
     public void validate() {

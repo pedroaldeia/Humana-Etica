@@ -34,6 +34,8 @@ class CreateShiftMethodTest extends SpockTest {
         activity.getStartingDate() >> IN_ONE_DAY
         activity.getEndingDate() >> IN_THREE_DAYS
         activity.getState() >> Activity.State.APPROVED
+        activity.getParticipantsNumberLimit() >> 10
+        activity.getShifts() >> []
 
         when:
         def result = new Shift(activity, shiftDto)
@@ -76,6 +78,8 @@ class CreateShiftMethodTest extends SpockTest {
         activity.getEndingDate() >> IN_THREE_DAYS
         activity.getState() >> Activity.State.APPROVED
         and: "a shift domain object"
+        activity.getParticipantsNumberLimit() >> 10
+        activity.getShifts() >> []
         def shift = new Shift(activity, shiftDto)
 
         when:
@@ -86,6 +90,40 @@ class CreateShiftMethodTest extends SpockTest {
         resultDto.getEndTime() == shiftDto.endTime
         resultDto.getLocation() == shiftDto.location
         resultDto.getParticipantsNumberLimit() == shiftDto.participantsNumberLimit
+    }
+
+    def "create shift with participants limit exceeding activity limit"() {
+        given:
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
+        activity.getParticipantsNumberLimit() >> 1
+        activity.getShifts() >> []
+        
+        when:
+        new Shift(activity, shiftDto)
+        
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_EXCEEDS_CAPACITY
+    }
+
+    def "create shift with participants limit exceeding activity remaining capacity"() {
+        given:
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
+        activity.getParticipantsNumberLimit() >> 3
+        def otherShift = Mock(Shift)
+        otherShift.getParticipantsLimit() >> 2
+        activity.getShifts() >> [otherShift]
+        
+        when:
+        new Shift(activity, shiftDto)
+        
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_EXCEEDS_CAPACITY
     }
 
     def "test ShiftDto setters and getters"() {
