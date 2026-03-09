@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ACTIVITY_NOT_APPROVED;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_INVALID_TIME;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_LOCATION_INVALID;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.SHIFT_PARTICIPANTS_GREATER_THAN_ZERO;
@@ -89,7 +90,7 @@ public class Shift {
     public Activity getActivity() {
         return activity;
     }
-
+    
     private void startBeforeEnd() {
         if (!this.getStartTime().isBefore(this.endTime)) {
             throw new HEException(SHIFT_START_AFTER_END);
@@ -113,13 +114,13 @@ public class Shift {
             throw new HEException(SHIFT_LOCATION_INVALID, this.getLocation());
         }
     }
-
+    
     public void participantsLimitIsRequired() {
         if (this.getParticipantsLimit() == null){
             throw new HEException(SHIFT_PARTICIPANTS_LIMIT_SHOULD_BE_DEFINED);
         }
     }
-
+    
     public void locationLengthIsValid() {
         if (this.getLocation().trim().length() > 200 || this.getLocation().trim().length() < 20){
             throw new HEException(SHIFT_LOCATION_INVALID, this.getLocation());
@@ -138,6 +139,12 @@ public class Shift {
         }
     }
     
+    private void notApproved() {
+        if (this.activity.getState() != Activity.State.APPROVED){
+            throw new HEException(ACTIVITY_NOT_APPROVED, this.activity.getName());
+        }
+    }
+
     public void invariantsCheck() {
         startingDateIsRequired();
         endingDateIsRequired();
@@ -147,5 +154,6 @@ public class Shift {
         startBeforeEnd();
         participantsLimitGreaterThanZero();
         datesComprisedWithinActivityDates();
+        notApproved();
     }
 }
