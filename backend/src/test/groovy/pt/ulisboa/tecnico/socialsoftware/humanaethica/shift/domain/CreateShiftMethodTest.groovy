@@ -27,12 +27,14 @@ class CreateShiftMethodTest extends SpockTest {
         shiftDto.participantsNumberLimit = 2
         shiftDto.startTime = DateHandler.toISOString(IN_TWO_DAYS)
         shiftDto.endTime = DateHandler.toISOString(IN_THREE_DAYS)
-        and: "activity"
-        activity.getStartingDate() >> IN_ONE_DAY
-        activity.getEndingDate() >> IN_THREE_DAYS
     }
 
     def "create shift with valid data"() {
+        given: "an activity"
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
+
         when:
         def result = new Shift(activity, shiftDto)
 
@@ -69,7 +71,11 @@ class CreateShiftMethodTest extends SpockTest {
     }
 
     def "create ShiftDto from Shift domain object"() {
-        given: "a shift domain object"
+        given: "an activity"
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
+        and: "a shift domain object"
         def shift = new Shift(activity, shiftDto)
 
         when:
@@ -247,6 +253,29 @@ class CreateShiftMethodTest extends SpockTest {
         DateHandler.toISOString(ONE_DAY_AGO)    | DateHandler.toISOString(IN_TWO_DAYS)
         DateHandler.toISOString(IN_TWO_DAYS)   | DateHandler.toISOString(IN_FOUR_DAYS)
         DateHandler.toISOString(IN_ONE_DAY)    | DateHandler.toISOString(IN_FOUR_DAYS)
+    }
+
+    def "cannot create shift when activity is not approved: state=#state"() {
+        given: "an activity that is not approved"
+        activity.getState() >> state
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        and: "a shift dto"
+        shiftDto = new ShiftDto()
+        shiftDto.setStartTime(DateHandler.toISOString(IN_ONE_DAY))
+        shiftDto.setEndTime(DateHandler.toISOString(IN_TWO_DAYS))
+        shiftDto.setParticipantsNumberLimit(1)
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+
+        when:
+        new Shift(activity, shiftDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ACTIVITY_NOT_APPROVED
+        
+        where:
+        state << [Activity.State.REPORTED, Activity.State.SUSPENDED]
     }
 
     @TestConfiguration

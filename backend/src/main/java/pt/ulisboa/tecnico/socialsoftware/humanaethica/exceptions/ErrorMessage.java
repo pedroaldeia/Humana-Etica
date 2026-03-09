@@ -66,7 +66,8 @@ public enum ErrorMessage {
     REPORT_ACTIVTIY_IS_ALREADY_REPORTED("The activity is already reported"),
     REPORT_AFTER_ACTIVTY_CLOSED("The activity period is already closed"),
     REPORT_NOT_FOUND("Report not found with id %d"),
-
+    
+    
     // Shift
     SHIFT_LOCATION_INVALID("Shift Location: %s, is not valid"),
     SHIFT_PARTICIPANTS_LIMIT_SHOULD_BE_DEFINED("Shift participants limit should be defined"),
@@ -74,6 +75,7 @@ public enum ErrorMessage {
     SHIFT_START_AFTER_END("A data de início de um Shift deve ser anterior à data de fim do Shift"),
     SHIFT_PARTICIPANTS_GREATER_THAN_ZERO("Participants limit should be greater than zero"),
     SHIFT_SHOULD_BE_COMPRISED_WITHIN_ACTIVITY_DATES("Shift times should be comprised within activity dates"),
+    ACTIVITY_NOT_APPROVED("Activity %s is not yet approved"),
     ;
 
     public final String label;
