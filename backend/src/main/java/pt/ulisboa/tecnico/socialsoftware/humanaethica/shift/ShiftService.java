@@ -1,5 +1,8 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.shift;
 
+import java.util.Comparator;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,5 +35,16 @@ public class ShiftService {
         shiftRepository.save(shift);
 
         return new ShiftDto(shift);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ShiftDto> getShiftsByActivity(Integer activityId){
+        if (activityId == null) throw new HEException(ACTIVITY_NOT_FOUND);
+        activityRepository.findById(activityId).orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
+
+        return shiftRepository.getShiftsByActivityId(activityId).stream()
+            .sorted(Comparator.comparing(Shift::getStartTime))
+            .map(shift -> new ShiftDto(shift))
+            .toList();
     }
 }

@@ -28,16 +28,16 @@ class CreateShiftServiceTest extends SpockTest {
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
-    }
-    
-    def 'create shift' () {
-        given: 
+
+        and: "a shift dto"
         shiftDto = new ShiftDto()
         shiftDto.setLocation(SHIFT_LOCATION_1)
         shiftDto.setParticipantsNumberLimit(2)
         shiftDto.setStartTime(DateHandler.toISOString(IN_TWO_DAYS))
         shiftDto.setEndTime(DateHandler.toISOString(IN_THREE_DAYS))
-
+    }
+    
+    def 'create shift' () {
         when:
         def result = shiftService.createShift(activity.id, shiftDto)
 
@@ -49,43 +49,35 @@ class CreateShiftServiceTest extends SpockTest {
 
     @Unroll
     def 'invalid arguments: activityId=#activityId'() {
-        given: "a shift dto"
-        shiftDto = new ShiftDto()
-        shiftDto.setLocation(SHIFT_LOCATION_1)
-        shiftDto.setParticipantsNumberLimit(2)
-        shiftDto.setStartTime(DateHandler.toISOString(IN_TWO_DAYS))
-        shiftDto.setEndTime(DateHandler.toISOString(IN_THREE_DAYS))
-
         when:
         shiftService.createShift(getActivityId(activityId), shiftDto)
 
         then:
         def error = thrown(HEException)
-        error.getErrorMessage() == errorMessage
+        error.getErrorMessage() == ErrorMessage.ACTIVITY_NOT_FOUND
         and: "no shift is stored in the database"
         shiftRepository.findAll().size() == 0
 
         where:
-        activityId || errorMessage
-        null       || ErrorMessage.ACTIVITY_NOT_FOUND
-        NO_EXIST   || ErrorMessage.ACTIVITY_NOT_FOUND
+        activityId << [null, NO_EXIST]
   }
 
     @Unroll
     def 'invalid shiftDto arguments: location=#location | participantsLimit=#participantsLimit | startTime=#startLabel | endTime=#endLabel'() {
         given: "a shift dto with invalid arguments"
-        shiftDto = new ShiftDto()
-        shiftDto.setLocation(location)
-        shiftDto.setParticipantsNumberLimit(participantsLimit)
+        def otherShiftDto = new ShiftDto()
+        otherShiftDto = new ShiftDto()
+        otherShiftDto.setLocation(location)
+        otherShiftDto.setParticipantsNumberLimit(participantsLimit)
         if (startTime != null) {
-            shiftDto.setStartTime(DateHandler.toISOString(startTime))
+            otherShiftDto.setStartTime(DateHandler.toISOString(startTime))
         }
         if (endTime != null) {
-            shiftDto.setEndTime(DateHandler.toISOString(endTime))
+            otherShiftDto.setEndTime(DateHandler.toISOString(endTime))
         }
 
         when:
-        shiftService.createShift(activity.id, shiftDto)
+        shiftService.createShift(activity.id, otherShiftDto)
 
         then:
         def error = thrown(HEException)
