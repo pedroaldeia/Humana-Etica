@@ -66,14 +66,14 @@ class SpockTest extends Specification {
 
     // dates
 
-    public static final LocalDateTime THREE_DAYS_AGO = DateHandler.now().minusDays(3)
-    public static final LocalDateTime TWO_DAYS_AGO = DateHandler.now().minusDays(2)
-    public static final LocalDateTime ONE_DAY_AGO = DateHandler.now().minusDays(1)
-    public static final LocalDateTime NOW = DateHandler.now()
-    public static final LocalDateTime IN_ONE_DAY = DateHandler.now().plusDays(1)
-    public static final LocalDateTime IN_TWO_DAYS = DateHandler.now().plusDays(2)
-    public static final LocalDateTime IN_THREE_DAYS = DateHandler.now().plusDays(3)
-    public static final LocalDateTime IN_FOUR_DAYS = DateHandler.now().plusDays(4)
+    public static final LocalDateTime THREE_DAYS_AGO = DateHandler.now().minusDays(3).withNano(0)
+    public static final LocalDateTime TWO_DAYS_AGO = DateHandler.now().minusDays(2).withNano(0)
+    public static final LocalDateTime ONE_DAY_AGO = DateHandler.now().minusDays(1).withNano(0)
+    public static final LocalDateTime NOW = DateHandler.now().withNano(0)
+    public static final LocalDateTime IN_ONE_DAY = DateHandler.now().plusDays(1).withNano(0)
+    public static final LocalDateTime IN_TWO_DAYS = DateHandler.now().plusDays(2).withNano(0)
+    public static final LocalDateTime IN_THREE_DAYS = DateHandler.now().plusDays(3).withNano(0)
+    public static final LocalDateTime IN_FOUR_DAYS = DateHandler.now().plusDays(4).withNano(0)
 
     // institution
 
@@ -331,6 +331,7 @@ class SpockTest extends Specification {
         participationRepository.deleteAll()
         enrollmentRepository.deleteAll()
         reportRepository.deleteAll()
+        shiftRepository.deleteAll()
         activityRepository.deleteAllActivityTheme()
         activityRepository.deleteAll()
         authUserRepository.deleteAll()
