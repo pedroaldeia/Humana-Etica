@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto;
 
 import java.security.Principal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/activities/{activityId}")
@@ -18,6 +19,11 @@ public class ShiftController {
     @PreAuthorize("hasRole('ROLE_MEMBER') and hasPermission(#activityId, 'ACTIVITY.MEMBER')")
     public ShiftDto createShift(Principal principal, @PathVariable Integer activityId, @Valid @RequestBody ShiftDto shiftDto) {
         return shiftService.createShift(activityId, shiftDto);
+    }
+    
+    @GetMapping("/shifts")
+    public List<ShiftDto> getShiftsByActivity(@PathVariable Integer activityId){
+        return shiftService.getShiftsByActivity(activityId);
     }
 
 }
