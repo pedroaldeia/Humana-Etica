@@ -1,19 +1,30 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain;
 
-import jakarta.persistence.*;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_AFTER_DEADLINE;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_SHIFTS_OVERLAP;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_SHIFTS_NOT_IN_ACTIVITY;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_MUST_HAVE_SHIFTS;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 
 @Entity
 public class Enrollment {
@@ -43,8 +54,10 @@ public class Enrollment {
         setMotivation(enrollmentDto.getMotivation());
         setEnrollmentDateTime(LocalDateTime.now());
 
-        for (Shift shift : shifts) {
-            addShift(shift);
+        if (shifts != null) {
+            for (Shift shift : shifts) {
+                addShift(shift);
+            }
         }
 
         verifyInvariants();
@@ -126,6 +139,7 @@ public class Enrollment {
         motivationIsRequired();
         enrollOnce();
         enrollBeforeDeadline();
+        shiftsInActivity();
         shiftsDoNotOverlap(this.shifts);
     }
 
@@ -145,6 +159,15 @@ public class Enrollment {
     private void enrollBeforeDeadline() {
         if (this.enrollmentDateTime.isAfter(this.activity.getApplicationDeadline())) {
             throw new HEException(ENROLLMENT_AFTER_DEADLINE);
+        }
+    }
+
+    private void shiftsInActivity() {
+        if (this.shifts.isEmpty()) throw new HEException(ENROLLMENT_MUST_HAVE_SHIFTS);
+
+        Activity firstActivity = shifts.getFirst().getActivity();
+        if (this.shifts.stream().anyMatch(shift -> shift.getActivity().getId() != firstActivity.getId())) {
+            throw new HEException(ENROLLMENT_SHIFTS_NOT_IN_ACTIVITY);
         }
     }
 
