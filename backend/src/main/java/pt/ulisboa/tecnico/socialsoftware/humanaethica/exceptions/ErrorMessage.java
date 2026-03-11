@@ -69,6 +69,8 @@ public enum ErrorMessage {
     
     
     // Shift
+    SHIFT_NOT_FOUND("Shift not found with id %d"),
+    SHIFT_NOT_IN_ACTIVITY("Shift with id %d does not belong to activity with id %d"),
     SHIFT_LOCATION_INVALID("Shift Location: %s, is not valid"),
     SHIFT_PARTICIPANTS_LIMIT_SHOULD_BE_DEFINED("Shift participants limit should be defined"),
     SHIFT_INVALID_TIME("Date format for %s invalid"),

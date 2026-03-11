@@ -4,6 +4,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest
 import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
@@ -46,6 +47,42 @@ class CreateShiftMethodTest extends SpockTest {
         result.getParticipantsLimit() == 2
         result.getStartTime() == IN_TWO_DAYS
         result.getEndTime() == IN_THREE_DAYS
+    }
+
+    def "add enrollment to shift"() {
+        given:
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
+        activity.getParticipantsNumberLimit() >> 10
+        activity.getShifts() >> []
+        def enrollment = Mock(Enrollment)
+
+        when:
+        def result = new Shift(activity, shiftDto)
+        result.addEnrollment(enrollment)
+
+        then:
+        result.getEnrollments() == [enrollment]
+    }
+
+    def "set enrollments on shift"() {
+        given:
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
+        activity.getParticipantsNumberLimit() >> 10
+        activity.getShifts() >> []
+        def firstEnrollment = Mock(Enrollment)
+        def replacementEnrollment = Mock(Enrollment)
+
+        when:
+        def result = new Shift(activity, shiftDto)
+        result.setEnrollments([firstEnrollment])
+        result.setEnrollments([replacementEnrollment])
+
+        then:
+        result.getEnrollments() == [replacementEnrollment]
     }
 
     def "create shift violate date precedence invariants : start=#start | end=#end"() {

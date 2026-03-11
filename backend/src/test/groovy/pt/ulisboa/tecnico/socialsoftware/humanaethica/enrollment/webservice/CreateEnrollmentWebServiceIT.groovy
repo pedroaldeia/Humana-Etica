@@ -17,6 +17,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
     private int port
 
     def activity
+    def shift
     def enrollmentDto
 
     def setup() {
@@ -34,8 +35,12 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
 
+        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 1)
+        shift = shiftService.createShift(activity.id, shiftDto)
+
         enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        enrollmentDto.shiftIds = [shift.id]
     }
 
     def 'volunteer create enrollment'() {
@@ -53,10 +58,12 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         then:
         response.motivation == ENROLLMENT_MOTIVATION_1
+        response.shiftIds == [shift.id]
         and:
         enrollmentRepository.getEnrollmentsByActivityId(activity.id).size() == 1
         def storedEnrollment = enrollmentRepository.getEnrollmentsByActivityId(activity.id).get(0)
         storedEnrollment.motivation == ENROLLMENT_MOTIVATION_1
+        enrollmentService.getEnrollmentsByActivity(activity.id).get(0).shiftIds == [shift.id]
 
         cleanup:
         deleteAll()

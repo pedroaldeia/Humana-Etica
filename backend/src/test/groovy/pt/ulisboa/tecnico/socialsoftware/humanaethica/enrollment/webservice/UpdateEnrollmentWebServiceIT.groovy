@@ -42,9 +42,13 @@ class UpdateEnrollmentWebServiceIT extends SpockTest {
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
 
+        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 2)
+        def shift = shiftService.createShift(activity.id, shiftDto)
+
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.volunteerId = volunteer.id
+        enrollmentDto.shiftIds = [shift.id]
 
         enrollmentService.createEnrollment(volunteer.id ,activity.id, enrollmentDto)
     
