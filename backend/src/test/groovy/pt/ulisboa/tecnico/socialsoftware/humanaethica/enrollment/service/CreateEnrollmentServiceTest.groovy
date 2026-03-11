@@ -60,27 +60,6 @@ class CreateEnrollmentServiceTest extends SpockTest {
         storedEnrollment.shifts*.id == [shift.id]
     }
 
-    def 'create enrollment with null shift ids'() {
-        given:
-        def enrollmentDto = new EnrollmentDto()
-        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
-        enrollmentDto.shiftIds = null
-
-        when:
-        def result = enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
-
-        then:
-        result.motivation == ENROLLMENT_MOTIVATION_1
-        result.shiftIds == []
-        and:
-        enrollmentRepository.findAll().size() == 1
-        def storedEnrollment = enrollmentRepository.findAll().get(0)
-        storedEnrollment.motivation == ENROLLMENT_MOTIVATION_1
-        storedEnrollment.activity.id == activity.id
-        storedEnrollment.volunteer.id == volunteer.id
-        storedEnrollment.shifts.isEmpty()
-    }
-
     def 'invalid shift argument: shift does not exist'() {
         given:
         def enrollmentDto = new EnrollmentDto()

@@ -21,21 +21,25 @@ class CreateEnrollmentMethodTest extends SpockTest {
     Volunteer volunteer = Mock()
     Volunteer otherVolunteer = Mock()
     Enrollment otherEnrollment = Mock()
+    Shift shift = Stub(Shift)
     def enrolmentDto
 
     def setup() {
         given: "enrolment info"
         enrolmentDto = new EnrollmentDto()
         enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        activity.getEnrollments() >> [otherEnrollment]
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        activity.getId() >> 1
+        otherEnrollment.getVolunteer() >> otherVolunteer
+        shift.getActivity() >> activity
+        def shift = Stub(Shift) {
+            getStartTime() >> IN_TWO_DAYS.minusHours(2)
+            getEndTime() >> IN_TWO_DAYS
+        }
     }
 
     def "create enrollment"() {
-        given:
-        activity.getEnrollments() >> [otherEnrollment]
-        activity.getApplicationDeadline() >> IN_ONE_DAY
-        otherEnrollment.getVolunteer() >> otherVolunteer
-        def shift = Stub(Shift)
-
         when:
         def result = new Enrollment(activity, volunteer, enrolmentDto, [shift])
 
@@ -50,36 +54,28 @@ class CreateEnrollmentMethodTest extends SpockTest {
         1 * volunteer.addEnrollment(_)
     }
 
-    def "create enrollment with three argument constructor"() {
-        given:
-        activity.getEnrollments() >> [otherEnrollment]
-        activity.getApplicationDeadline() >> IN_ONE_DAY
-        otherEnrollment.getVolunteer() >> otherVolunteer
-
+    def "violate enrollment must have shifts: shifts=#shifts"() {
         when:
-        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        new Enrollment(activity, volunteer, enrolmentDto, shifts)
 
         then:
-        result.motivation == ENROLLMENT_MOTIVATION_1
-        result.enrollmentDateTime.isBefore(LocalDateTime.now())
-        result.activity == activity
-        result.volunteer == volunteer
-        result.shifts.isEmpty()
-        1 * activity.addEnrollment(_)
-        1 * volunteer.addEnrollment(_)
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ENROLLMENT_MUST_HAVE_SHIFTS
+
+        where:
+        shifts << [[], null]
     }
 
     def "add shift to enrollment"() {
         given:
-        activity.getEnrollments() >> [otherEnrollment]
-        activity.getApplicationDeadline() >> IN_ONE_DAY
-        otherEnrollment.getVolunteer() >> otherVolunteer
         def firstShift = Mock(Shift)
         def secondShift = Mock(Shift)
         firstShift.getStartTime() >> IN_TWO_DAYS
         firstShift.getEndTime() >> IN_TWO_DAYS.plusHours(2)
+        firstShift.getActivity() >> activity
         secondShift.getStartTime() >> IN_TWO_DAYS.plusHours(2)
         secondShift.getEndTime() >> IN_TWO_DAYS.plusHours(4)
+        secondShift.getActivity() >> activity
 
         when:
         def result = new Enrollment(activity, volunteer, enrolmentDto, [firstShift])
@@ -95,15 +91,14 @@ class CreateEnrollmentMethodTest extends SpockTest {
 
     def "add previous non overlapping shift to enrollment"() {
         given:
-        activity.getEnrollments() >> [otherEnrollment]
-        activity.getApplicationDeadline() >> IN_ONE_DAY
-        otherEnrollment.getVolunteer() >> otherVolunteer
         def laterShift = Mock(Shift)
         def earlierShift = Mock(Shift)
         laterShift.getStartTime() >> IN_TWO_DAYS.plusHours(2)
         laterShift.getEndTime() >> IN_TWO_DAYS.plusHours(4)
+        laterShift.getActivity() >> activity
         earlierShift.getStartTime() >> IN_TWO_DAYS
         earlierShift.getEndTime() >> IN_TWO_DAYS.plusHours(2)
+        earlierShift.getActivity() >> activity
 
         when:
         def result = new Enrollment(activity, volunteer, enrolmentDto, [laterShift])
@@ -119,15 +114,14 @@ class CreateEnrollmentMethodTest extends SpockTest {
 
     def "add overlapping shift to enrollment"() {
         given:
-        activity.getEnrollments() >> [otherEnrollment]
-        activity.getApplicationDeadline() >> IN_ONE_DAY
-        otherEnrollment.getVolunteer() >> otherVolunteer
         def firstShift = Mock(Shift)
         def overlappingShift = Mock(Shift)
         firstShift.getStartTime() >> IN_TWO_DAYS
         firstShift.getEndTime() >> IN_THREE_DAYS
+        firstShift.getActivity() >> activity
         overlappingShift.getStartTime() >> IN_TWO_DAYS.plusHours(1)
         overlappingShift.getEndTime() >> IN_THREE_DAYS.minusHours(1)
+        overlappingShift.getActivity() >> activity
 
         when:
         def result = new Enrollment(activity, volunteer, enrolmentDto, [firstShift])
@@ -145,8 +139,6 @@ class CreateEnrollmentMethodTest extends SpockTest {
 
     def "set shifts on enrollment"() {
         given:
-        activity.getEnrollments() >> [otherEnrollment]
-        activity.getApplicationDeadline() >> IN_ONE_DAY
         otherEnrollment.getVolunteer() >> otherVolunteer
         def firstShift = Stub(Shift) {
             getStartTime() >> IN_TWO_DAYS
@@ -158,7 +150,7 @@ class CreateEnrollmentMethodTest extends SpockTest {
         }
 
         when:
-        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        def result = new Enrollment(activity, volunteer, enrolmentDto, [shift])
         result.setShifts([firstShift, secondShift])
 
         then:
@@ -174,7 +166,7 @@ class CreateEnrollmentMethodTest extends SpockTest {
         otherEnrollment.getVolunteer() >> otherVolunteer
 
         when:
-        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        def result = new Enrollment(activity, volunteer, enrolmentDto, [shift])
         result.setShifts(null)
 
         then:
@@ -194,7 +186,7 @@ class CreateEnrollmentMethodTest extends SpockTest {
         }
 
         when:
-        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        def result = new Enrollment(activity, volunteer, enrolmentDto, [shift])
         result.setShifts([shift])
 
         then:
@@ -218,13 +210,13 @@ class CreateEnrollmentMethodTest extends SpockTest {
         }
 
         when:
-        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        def result = new Enrollment(activity, volunteer, enrolmentDto, [shift])
         result.setShifts([firstShift, overlappingShift])
 
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.ENROLLMENT_SHIFTS_OVERLAP
-        result.getShifts().isEmpty()
+        result.getShifts() == [shift]
         1 * activity.addEnrollment(_)
         1 * volunteer.addEnrollment(_)
     }
@@ -292,7 +284,7 @@ class CreateEnrollmentMethodTest extends SpockTest {
         enrolmentDto.motivation = motivation
 
         when:
-        new Enrollment(activity, volunteer, enrolmentDto)
+        new Enrollment(activity, volunteer, enrolmentDto, [shift])
 
         then:
         def error = thrown(HEException)
@@ -307,14 +299,17 @@ class CreateEnrollmentMethodTest extends SpockTest {
 
     def "create enrollment and violate enrollment before deadline invariant"() {
         given:
-        activity.getEnrollments() >> [otherEnrollment]
-        activity.getApplicationDeadline() >> ONE_DAY_AGO
-        otherEnrollment.getVolunteer() >> otherVolunteer
+        def pastActivity = Mock(Activity)
+        def pastEnrollment = Mock(Enrollment)
+        pastActivity.getEnrollments() >> [pastEnrollment]
+        pastActivity.getApplicationDeadline() >> ONE_DAY_AGO
+        pastActivity.getId() >> 1
+        pastEnrollment.getVolunteer() >> otherVolunteer
         and:
         enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
 
         when:
-        new Enrollment(activity, volunteer, enrolmentDto)
+        new Enrollment(pastActivity, volunteer, enrolmentDto, [shift])
 
         then:
         def error = thrown(HEException)
@@ -323,20 +318,42 @@ class CreateEnrollmentMethodTest extends SpockTest {
 
     def "create enrollment and violate enroll once invariant"() {
         given:
-        activity.getEnrollments() >> [otherEnrollment]
-        activity.getApplicationDeadline() >> IN_ONE_DAY
-        otherEnrollment.getVolunteer() >> volunteer
+        def dupActivity = Mock(Activity)
+        def dupEnrollment = Mock(Enrollment)
+        dupActivity.getEnrollments() >> [dupEnrollment]
+        dupActivity.getApplicationDeadline() >> IN_ONE_DAY
+        dupActivity.getId() >> 1
+        dupEnrollment.getVolunteer() >> volunteer
         and:
         enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
 
         when:
-        new Enrollment(activity, volunteer, enrolmentDto)
+        new Enrollment(dupActivity, volunteer, enrolmentDto, [shift])
 
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED
     }
 
+    def "create enrollment and violate shifts belong to same activity invariant"() {
+        given:
+        def otherActivity = Mock(Activity)
+        def otherShift = Stub(Shift)
+        otherShift.getActivity() >> otherActivity
+        otherActivity.getId() >> 2
+        and:
+        enrolmentDto.motivation = ENROLLMENT_MOTIVATION_1
+
+        when:
+        new Enrollment(activity, volunteer, enrolmentDto, [shift, otherShift])
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ENROLLMENT_SHIFTS_NOT_IN_ACTIVITY
+    }
+
     @TestConfiguration
     static class LocalBeanConfiguration extends BeanConfiguration {}
+
+    
 }
