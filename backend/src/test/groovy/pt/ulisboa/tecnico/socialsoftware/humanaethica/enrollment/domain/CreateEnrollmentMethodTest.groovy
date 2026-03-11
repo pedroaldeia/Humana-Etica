@@ -76,6 +76,10 @@ class CreateEnrollmentMethodTest extends SpockTest {
         otherEnrollment.getVolunteer() >> otherVolunteer
         def firstShift = Mock(Shift)
         def secondShift = Mock(Shift)
+        firstShift.getStartTime() >> IN_TWO_DAYS
+        firstShift.getEndTime() >> IN_TWO_DAYS.plusHours(2)
+        secondShift.getStartTime() >> IN_TWO_DAYS.plusHours(2)
+        secondShift.getEndTime() >> IN_TWO_DAYS.plusHours(4)
 
         when:
         def result = new Enrollment(activity, volunteer, enrolmentDto, [firstShift])
@@ -89,20 +93,138 @@ class CreateEnrollmentMethodTest extends SpockTest {
         1 * secondShift.addEnrollment(_ as Enrollment)
     }
 
+    def "add previous non overlapping shift to enrollment"() {
+        given:
+        activity.getEnrollments() >> [otherEnrollment]
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        otherEnrollment.getVolunteer() >> otherVolunteer
+        def laterShift = Mock(Shift)
+        def earlierShift = Mock(Shift)
+        laterShift.getStartTime() >> IN_TWO_DAYS.plusHours(2)
+        laterShift.getEndTime() >> IN_TWO_DAYS.plusHours(4)
+        earlierShift.getStartTime() >> IN_TWO_DAYS
+        earlierShift.getEndTime() >> IN_TWO_DAYS.plusHours(2)
+
+        when:
+        def result = new Enrollment(activity, volunteer, enrolmentDto, [laterShift])
+        result.addShift(earlierShift)
+
+        then:
+        result.shifts == [laterShift, earlierShift]
+        1 * activity.addEnrollment(_)
+        1 * volunteer.addEnrollment(_)
+        1 * laterShift.addEnrollment(_ as Enrollment)
+        1 * earlierShift.addEnrollment(_ as Enrollment)
+    }
+
+    def "add overlapping shift to enrollment"() {
+        given:
+        activity.getEnrollments() >> [otherEnrollment]
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        otherEnrollment.getVolunteer() >> otherVolunteer
+        def firstShift = Mock(Shift)
+        def overlappingShift = Mock(Shift)
+        firstShift.getStartTime() >> IN_TWO_DAYS
+        firstShift.getEndTime() >> IN_THREE_DAYS
+        overlappingShift.getStartTime() >> IN_TWO_DAYS.plusHours(1)
+        overlappingShift.getEndTime() >> IN_THREE_DAYS.minusHours(1)
+
+        when:
+        def result = new Enrollment(activity, volunteer, enrolmentDto, [firstShift])
+        result.addShift(overlappingShift)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ENROLLMENT_SHIFTS_OVERLAP
+        result.shifts == [firstShift]
+        1 * activity.addEnrollment(_)
+        1 * volunteer.addEnrollment(_)
+        1 * firstShift.addEnrollment(_ as Enrollment)
+        0 * overlappingShift.addEnrollment(_)
+    }
+
     def "set shifts on enrollment"() {
         given:
         activity.getEnrollments() >> [otherEnrollment]
         activity.getApplicationDeadline() >> IN_ONE_DAY
         otherEnrollment.getVolunteer() >> otherVolunteer
-        def firstShift = Stub(Shift)
-        def replacementShift = Stub(Shift)
+        def firstShift = Stub(Shift) {
+            getStartTime() >> IN_TWO_DAYS
+            getEndTime() >> IN_TWO_DAYS.plusHours(2)
+        }
+        def secondShift = Stub(Shift) {
+            getStartTime() >> IN_TWO_DAYS.plusHours(2)
+            getEndTime() >> IN_TWO_DAYS.plusHours(4)
+        }
 
         when:
-        def result = new Enrollment(activity, volunteer, enrolmentDto, [firstShift])
-        result.setShifts([replacementShift])
+        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        result.setShifts([firstShift, secondShift])
 
         then:
-        result.getShifts() == [replacementShift]
+        result.getShifts() == [firstShift, secondShift]
+        1 * activity.addEnrollment(_)
+        1 * volunteer.addEnrollment(_)
+    }
+
+    def "set null shifts on enrollment"() {
+        given:
+        activity.getEnrollments() >> [otherEnrollment]
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        otherEnrollment.getVolunteer() >> otherVolunteer
+
+        when:
+        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        result.setShifts(null)
+
+        then:
+        result.getShifts().isEmpty()
+        1 * activity.addEnrollment(_)
+        1 * volunteer.addEnrollment(_)
+    }
+
+    def "set one shift on enrollment"() {
+        given:
+        activity.getEnrollments() >> [otherEnrollment]
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        otherEnrollment.getVolunteer() >> otherVolunteer
+        def shift = Stub(Shift) {
+            getStartTime() >> IN_TWO_DAYS
+            getEndTime() >> IN_TWO_DAYS.plusHours(2)
+        }
+
+        when:
+        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        result.setShifts([shift])
+
+        then:
+        result.getShifts() == [shift]
+        1 * activity.addEnrollment(_)
+        1 * volunteer.addEnrollment(_)
+    }
+
+    def "set overlapping shifts on enrollment"() {
+        given:
+        activity.getEnrollments() >> [otherEnrollment]
+        activity.getApplicationDeadline() >> IN_ONE_DAY
+        otherEnrollment.getVolunteer() >> otherVolunteer
+        def firstShift = Stub(Shift) {
+            getStartTime() >> IN_TWO_DAYS
+            getEndTime() >> IN_THREE_DAYS
+        }
+        def overlappingShift = Stub(Shift) {
+            getStartTime() >> IN_TWO_DAYS.plusHours(1)
+            getEndTime() >> IN_THREE_DAYS.minusHours(1)
+        }
+
+        when:
+        def result = new Enrollment(activity, volunteer, enrolmentDto)
+        result.setShifts([firstShift, overlappingShift])
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ENROLLMENT_SHIFTS_OVERLAP
+        result.getShifts().isEmpty()
         1 * activity.addEnrollment(_)
         1 * volunteer.addEnrollment(_)
     }

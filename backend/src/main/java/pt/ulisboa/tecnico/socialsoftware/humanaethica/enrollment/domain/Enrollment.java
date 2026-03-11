@@ -10,6 +10,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
@@ -102,10 +103,12 @@ public class Enrollment {
     }
 
     public void setShifts(List<Shift> shifts) {
-        this.shifts = shifts;
+        shiftsDoNotOverlap(shifts);
+        this.shifts = shifts == null ? new ArrayList<>() : shifts;
     }
 
     public void addShift(Shift shift) {
+        shiftDoesNotOverlap(shift);
         this.shifts.add(shift);
         shift.addEnrollment(this);
     }
@@ -123,6 +126,7 @@ public class Enrollment {
         motivationIsRequired();
         enrollOnce();
         enrollBeforeDeadline();
+        shiftsDoNotOverlap(this.shifts);
     }
 
     private void motivationIsRequired() {
@@ -148,5 +152,34 @@ public class Enrollment {
         if (LocalDateTime.now().isAfter(this.activity.getApplicationDeadline())) {
             throw new HEException(ENROLLMENT_AFTER_DEADLINE);
         }
+    }
+
+    private void shiftDoesNotOverlap(Shift candidateShift) {
+        if (this.shifts.stream().anyMatch(shift -> executionPeriodsOverlap(shift, candidateShift))) {
+            throw new HEException(ENROLLMENT_SHIFTS_OVERLAP);
+        }
+    }
+
+    private void shiftsDoNotOverlap(List<Shift> shifts) {
+        if (shifts == null ) return;
+        if (shifts.size() <= 1) return;
+
+        List<Shift> sortedShifts = shifts.stream()
+                .sorted(Comparator.comparing(Shift::getStartTime))
+                .toList();
+
+        for (int i = 0; i < sortedShifts.size() - 1; i++) {
+            Shift current = sortedShifts.get(i);
+            Shift next = sortedShifts.get(i + 1);
+            // If current ends after the next one starts, they overlap
+            if (current.getEndTime().isAfter(next.getStartTime())) {
+                throw new HEException(ENROLLMENT_SHIFTS_OVERLAP);
+            }
+        }
+    }
+
+    private boolean executionPeriodsOverlap(Shift firstShift, Shift secondShift) {
+        return firstShift.getStartTime().isBefore(secondShift.getEndTime())
+                && secondShift.getStartTime().isBefore(firstShift.getEndTime());
     }
 }
