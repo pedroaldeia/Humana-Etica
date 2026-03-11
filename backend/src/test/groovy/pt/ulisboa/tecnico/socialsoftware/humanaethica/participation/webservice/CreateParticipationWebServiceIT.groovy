@@ -41,10 +41,14 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
 
+        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 3)
+        def shift = shiftService.createShift(activity.id, shiftDto)
+
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.volunteerId = volunteer.getId()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.activityId = activity.id
+        enrollmentDto.shiftIds = [shift.id]
 
         enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
 

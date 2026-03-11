@@ -1,12 +1,16 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain;
 
 import jakarta.persistence.*;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
 
@@ -22,14 +26,25 @@ public class Enrollment {
     private Activity activity;
     @ManyToOne
     private Volunteer volunteer;
+    @ManyToMany
+    @JoinTable(name = "shift_enrollments")
+    private List<Shift> shifts = new ArrayList<>();
 
     public Enrollment() {}
 
     public Enrollment(Activity activity, Volunteer volunteer, EnrollmentDto enrollmentDto) {
+        this(activity, volunteer, enrollmentDto, Collections.emptyList());
+    }
+    
+    public Enrollment(Activity activity, Volunteer volunteer, EnrollmentDto enrollmentDto, List<Shift> shifts) {
         setActivity(activity);
         setVolunteer(volunteer);
         setMotivation(enrollmentDto.getMotivation());
         setEnrollmentDateTime(LocalDateTime.now());
+
+        for (Shift shift : shifts) {
+            addShift(shift);
+        }
 
         verifyInvariants();
     }
@@ -80,6 +95,19 @@ public class Enrollment {
     public void setActivity(Activity activity) {
         this.activity = activity;
         this.activity.addEnrollment(this);
+    }
+
+    public List<Shift> getShifts() {
+        return shifts;
+    }
+
+    public void setShifts(List<Shift> shifts) {
+        this.shifts = shifts;
+    }
+
+    public void addShift(Shift shift) {
+        this.shifts.add(shift);
+        shift.addEnrollment(this);
     }
 
     public Volunteer getVolunteer() {

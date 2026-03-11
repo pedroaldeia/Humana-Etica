@@ -5,6 +5,7 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.dto.ActivityDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
@@ -259,6 +260,22 @@ class CreateActivityMethodTest extends SpockTest {
         then:
         shifts != null
         shifts.isEmpty()
+    }
+
+    def "set enrollments on activity"() {
+        given:
+        otherActivity.getName() >> ACTIVITY_NAME_2
+        institution.getActivities() >> [otherActivity]
+        theme.getState() >> Theme.State.APPROVED
+        def activity = new Activity(activityDto, institution, [theme])
+        def firstEnrollment = Mock(Enrollment)
+        def secondEnrollment = Mock(Enrollment)
+
+        when:
+        activity.setEnrollments([firstEnrollment, secondEnrollment])
+
+        then:
+        activity.getEnrollments() == [firstEnrollment, secondEnrollment]
     }
 
     def "add shift adds it to the activity shifts list"() {

@@ -13,6 +13,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.domain.Theme
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import spock.lang.Unroll
@@ -46,7 +47,8 @@ class UpdateEnrollmentMethodTest extends SpockTest {
         volunteer = createVolunteer(USER_1_NAME, USER_1_PASSWORD, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
 
         and: "enrollment"
-        enrollment = new Enrollment(activity, volunteer, EnrollmentDtoOne)
+        def shift = Stub(Shift)
+        enrollment = new Enrollment(activity, volunteer, enrollmentDtoOne, [shift])
         enrollmentDtoEdit = new EnrollmentDto()
     }
 
@@ -104,10 +106,15 @@ class UpdateEnrollmentMethodTest extends SpockTest {
         
         activity2 = new Activity(activityDtoTwo, institution, themes)
         
+        and: "shift"
+        def shiftDtoTwo = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 2)
+        def shiftTwo = new Shift(activity2, shiftDtoTwo)
+        shiftRepository.save(shiftTwo)
+
         and: "enrollment"
         def enrollmentDtoTwo = new EnrollmentDto()
         enrollmentDtoTwo.motivation = ENROLLMENT_MOTIVATION_1
-        enrollmentTwo = new Enrollment(activity2, volunteer, enrollmentDtoTwo)
+        enrollmentTwo = new Enrollment(activity2, volunteer, enrollmentDtoTwo, [shiftTwo])
         activity2.setApplicationDeadline(ONE_DAY_AGO)
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
 

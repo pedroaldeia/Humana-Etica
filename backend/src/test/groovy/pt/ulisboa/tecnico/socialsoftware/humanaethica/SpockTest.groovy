@@ -42,6 +42,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.repository.Activi
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.ActivityService
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.repository.ThemeRepository
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.ThemeService
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.ShiftService;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
@@ -263,11 +264,17 @@ class SpockTest extends Specification {
     EnrollmentRepository enrollmentRepository
 
     def createEnrollment(activity, volunteer, motivation) {
+        def activityShifts = shiftRepository.getShiftsByActivityId(activity.id)
+        if (activityShifts == null || activityShifts.isEmpty()) {
+            def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, activity.getParticipantsNumberLimit())
+            shiftService.createShift(activity.id, shiftDto)
+            activityShifts = shiftRepository.getShiftsByActivityId(activity.id)
+        }
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.setMotivation(motivation)
-        def enrollment = new Enrollment(activity, volunteer, enrollmentDto)
-        enrollmentRepository.save(enrollment)
-        return enrollment
+        enrollmentDto.setShiftIds(activityShifts.collect { it.id })
+        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+        return enrollmentRepository.findAll().find { it.volunteer.id == volunteer.id && it.motivation == motivation }
     }
 
     // participation
