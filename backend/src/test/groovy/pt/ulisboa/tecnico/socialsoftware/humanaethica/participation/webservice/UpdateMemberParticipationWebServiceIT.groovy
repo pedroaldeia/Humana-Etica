@@ -68,6 +68,7 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerRating = 5
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
+        participationDto.shiftId = shift.id
 
         participationService.createParticipation(activity.id,participationDto)
         participationId = participationRepository.findAll().get(0).getId()
@@ -181,10 +182,14 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         def activity2 = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity2)
 
+        def shiftDto = createShiftDto(activity2.getStartingDate(), activity2.getEndingDate(), SHIFT_LOCATION_1, 3)
+        def shift = shiftService.createShift(activity2.id, shiftDto)
+
         def participationDto = new ParticipationDto()
         participationDto.memberRating = null
         participationDto.memberReview = null
         participationDto.volunteerId = volunteer.id
+        participationDto.shiftId = shift.id
 
         participationService.createParticipation(activity2.id, participationDto)
         participationId = participationRepository.findAll().get(0).getId()

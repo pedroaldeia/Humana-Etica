@@ -19,6 +19,9 @@ class CreateParticipationServiceTest extends SpockTest {
     def volunteer
     def member
     def activity
+    def shift
+    def otherActivity
+    def otherShift
 
 
 
@@ -32,6 +35,15 @@ class CreateParticipationServiceTest extends SpockTest {
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
+
+        def shiftDto = createShiftDto(activity.getStartingDate(), activity.getEndingDate(), SHIFT_LOCATION_1, 1)
+        shift = shiftService.createShift(activity.id, shiftDto)
+
+        activityDto.name = ACTIVITY_NAME_2
+        otherActivity = new Activity(activityDto, institution, new ArrayList<>())
+        activityRepository.save(otherActivity)
+        def otherShiftDto = createShiftDto(otherActivity.getStartingDate(), otherActivity.getEndingDate(), SHIFT_LOCATION_1, 1)
+        otherShift = shiftService.createShift(otherActivity.id, otherShiftDto)
     }
 
     def 'create participation as member' () {
@@ -40,6 +52,7 @@ class CreateParticipationServiceTest extends SpockTest {
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
         participationDto.volunteerId = volunteer.id
+        participationDto.shiftId = shift.id
 
         when:
         def result = participationService.createParticipation(activity.id, participationDto)
@@ -47,6 +60,7 @@ class CreateParticipationServiceTest extends SpockTest {
         then:
         result.memberRating == 5
         result.memberReview == MEMBER_REVIEW
+        result.shiftId == shift.id
         and:
         participationRepository.findAll().size() == 1
         def storedParticipation = participationRepository.findAll().get(0)
@@ -55,6 +69,41 @@ class CreateParticipationServiceTest extends SpockTest {
         storedParticipation.acceptanceDate.isBefore(LocalDateTime.now())
         storedParticipation.activity.id == activity.id
         storedParticipation.volunteer.id == volunteer.id
+        storedParticipation.shift.id == shift.id
+    }
+
+    def 'invalid shift argument: shift does not exist'() {
+        given:
+        def participationDto = new ParticipationDto()
+        participationDto.memberRating = 5
+        participationDto.memberReview = MEMBER_REVIEW
+        participationDto.volunteerId = volunteer.id
+        participationDto.shiftId = 222
+
+        when:
+        participationService.createParticipation(activity.id, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_NOT_FOUND
+        participationRepository.findAll().isEmpty()
+    }
+
+    def 'invalid shift argument: shift is not in activity'() {
+        given:
+        def participationDto = new ParticipationDto()
+        participationDto.memberRating = 5
+        participationDto.memberReview = MEMBER_REVIEW
+        participationDto.volunteerId = volunteer.id
+        participationDto.shiftId = otherShift.id
+
+        when:
+        participationService.createParticipation(activity.id, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.SHIFT_NOT_IN_ACTIVITY
+        participationRepository.findAll().isEmpty()
     }
 
 
