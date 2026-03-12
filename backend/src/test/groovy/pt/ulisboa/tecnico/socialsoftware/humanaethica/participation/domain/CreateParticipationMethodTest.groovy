@@ -41,6 +41,8 @@ class CreateParticipationMethodTest extends SpockTest {
         activity.getParticipantsNumberLimit() >> 3
         otherParticipation.getVolunteer() >> otherVolunteer
         shift.getActivity() >> activity
+        shift.getNumberOfParticipatingVolunteers() >> 0
+        shift.getParticipantsLimit() >> 3
 
         when:
         def result = new Participation(activity, volunteer, shift, participationDto)
@@ -240,6 +242,25 @@ class CreateParticipationMethodTest extends SpockTest {
 
         where:
         review << ["", "123456789","a".repeat(MAX_REVIEW_LENGTH + 1)]
+    }
+
+    def "create participation and violate shift participants limit invariant"() {
+        given:
+        activity.getParticipations() >> [otherParticipation]
+        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getApplicationDeadline() >> TWO_DAYS_AGO
+        activity.getEndingDate() >> ONE_DAY_AGO
+        activity.getParticipantsNumberLimit() >> 3
+        otherParticipation.getVolunteer() >> otherVolunteer
+        shift.getNumberOfParticipatingVolunteers() >> 2
+        shift.getParticipantsLimit() >> 1
+
+        when:
+        new Participation(activity, volunteer, shift, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_IS_FULL
     }
 
     @Unroll

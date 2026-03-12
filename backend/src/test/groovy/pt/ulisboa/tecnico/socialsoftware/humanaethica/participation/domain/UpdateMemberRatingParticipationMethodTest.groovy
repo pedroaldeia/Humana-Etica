@@ -33,6 +33,8 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
         activity.getParticipantsNumberLimit() >> 3
+        shift.getNumberOfParticipatingVolunteers() >> 0
+        shift.getParticipantsLimit() >> 3
 
         participationDto = new ParticipationDto()
         participationDto.memberRating = 4

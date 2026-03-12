@@ -150,6 +150,7 @@ public class Participation {
         ratingAfterEnd();
         ratingBetweenOneAndFive();
         reviewSizeIsCorrect();
+        numberOfParticipantsLessOrEqualLimitShift();
     }
 
     private void participateOnce() {
@@ -161,6 +162,12 @@ public class Participation {
 
     private void numberOfParticipantsLessOrEqualLimit() {
         if (this.activity.getNumberOfParticipatingVolunteers() > this.activity.getParticipantsNumberLimit()) {
+            throw new HEException(PARTICIPATION_IS_FULL);
+        }
+    }
+
+    private void numberOfParticipantsLessOrEqualLimitShift() {
+        if (this.shift.getNumberOfParticipatingVolunteers() > this.shift.getParticipantsLimit()) {
             throw new HEException(PARTICIPATION_IS_FULL);
         }
     }

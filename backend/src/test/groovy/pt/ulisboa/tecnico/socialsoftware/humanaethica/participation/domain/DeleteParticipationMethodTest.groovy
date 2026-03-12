@@ -53,6 +53,7 @@ class DeleteParticipationMethodTest extends SpockTest {
         participationDto.memberReview= MEMBER_REVIEW
         participationDto.volunteerRating= 5
         participationDto.volunteerReview= VOLUNTEER_REVIEW
+        shift.setParticipantsLimit(3)
 
         participation = new Participation(activity, volunteer, shift, participationDto)
     }
