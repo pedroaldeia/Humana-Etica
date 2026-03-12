@@ -35,21 +35,14 @@ public class Enrollment {
     private String motivation;
     private LocalDateTime enrollmentDateTime;
     @ManyToOne
-    private Activity activity;
-    @ManyToOne
     private Volunteer volunteer;
     @ManyToMany
     @JoinTable(name = "shift_enrollments")
     private List<Shift> shifts = new ArrayList<>();
 
     public Enrollment() {}
-
-    public Enrollment(Activity activity, Volunteer volunteer, EnrollmentDto enrollmentDto) {
-        this(activity, volunteer, enrollmentDto, Collections.emptyList());
-    }
     
-    public Enrollment(Activity activity, Volunteer volunteer, EnrollmentDto enrollmentDto, List<Shift> shifts) {
-        setActivity(activity);
+    public Enrollment(Volunteer volunteer, List<Shift> shifts, EnrollmentDto enrollmentDto) {
         setVolunteer(volunteer);
         setMotivation(enrollmentDto.getMotivation());
         setEnrollmentDateTime(LocalDateTime.now());
@@ -72,7 +65,7 @@ public class Enrollment {
 
     public void delete(){
         volunteer.removeEnrollment(this);
-        activity.removeEnrollment(this);
+        for (Shift shift : this.shifts) shift.removeEnrollment(this);
 
         editOrDeleteEnrollmentBeforeDeadline();
         verifyInvariants();
@@ -102,34 +95,30 @@ public class Enrollment {
         this.enrollmentDateTime = enrollmentDateTime;
     }
 
-    public Activity getActivity() {
-        return activity;
-    }
-
-    public void setActivity(Activity activity) {
-        this.activity = activity;
-        this.activity.addEnrollment(this);
-    }
-
+    
     public List<Shift> getShifts() {
         return shifts;
     }
-
+    
     public void setShifts(List<Shift> shifts) {
         shiftsDoNotOverlap(shifts);
         this.shifts = shifts == null ? new ArrayList<>() : shifts;
     }
-
+    
     public void addShift(Shift shift) {
         shiftDoesNotOverlap(shift);
         this.shifts.add(shift);
         shift.addEnrollment(this);
     }
+    
+    public Activity getActivity() {
+        return getShifts().getFirst().getActivity();
+    }
 
     public Volunteer getVolunteer() {
         return volunteer;
     }
-
+    
     public void setVolunteer(Volunteer volunteer) {
         this.volunteer = volunteer;
         this.volunteer.addEnrollment(this);
@@ -137,9 +126,9 @@ public class Enrollment {
 
     private void verifyInvariants() {
         motivationIsRequired();
+        shiftsInActivity();
         enrollOnce();
         enrollBeforeDeadline();
-        shiftsInActivity();
         shiftsDoNotOverlap(this.shifts);
     }
 
@@ -150,14 +139,16 @@ public class Enrollment {
     }
 
     private void enrollOnce() {
-        if (this.activity.getEnrollments().stream()
-                .anyMatch(enrollment -> enrollment != this && enrollment.getVolunteer() == this.volunteer)) {
-            throw new HEException(ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED);
+        for (Shift shift : this.getShifts()){
+            if (shift.getEnrollments().stream()
+                    .anyMatch(enrollment -> enrollment != this && enrollment.getVolunteer() == this.volunteer)) {
+                throw new HEException(ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED);
+            }
         }
     }
 
     private void enrollBeforeDeadline() {
-        if (this.enrollmentDateTime.isAfter(this.activity.getApplicationDeadline())) {
+        if (this.enrollmentDateTime.isAfter(this.getActivity().getApplicationDeadline())) {
             throw new HEException(ENROLLMENT_AFTER_DEADLINE);
         }
     }
@@ -172,7 +163,7 @@ public class Enrollment {
     }
 
     private void editOrDeleteEnrollmentBeforeDeadline() {
-        if (LocalDateTime.now().isAfter(this.activity.getApplicationDeadline())) {
+        if (LocalDateTime.now().isAfter(this.getActivity().getApplicationDeadline())) {
             throw new HEException(ENROLLMENT_AFTER_DEADLINE);
         }
     }

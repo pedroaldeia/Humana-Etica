@@ -53,28 +53,21 @@ public class EnrollmentService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public EnrollmentDto createEnrollment(Integer userId, Integer activityId, EnrollmentDto enrollmentDto) {
+    public EnrollmentDto createEnrollment(Integer userId, EnrollmentDto enrollmentDto) {
         if (enrollmentDto == null) throw  new HEException(ENROLLMENT_REQUIRES_MOTIVATION);
+        if (enrollmentDto.getShiftIds() == null) throw new HEException(ENROLLMENT_MUST_HAVE_SHIFTS);
 
         if (userId == null) throw new HEException(USER_NOT_FOUND);
         Volunteer volunteer = (Volunteer) userRepository.findById(userId).orElseThrow(() -> new HEException(USER_NOT_FOUND, userId));
 
-        if (activityId == null) throw  new HEException(ACTIVITY_NOT_FOUND);
-        Activity activity = activityRepository.findById(activityId).orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
-
         List<Shift> shifts = new ArrayList<>();
-        if (enrollmentDto.getShiftIds() != null) {
-            for (Integer shiftId : enrollmentDto.getShiftIds()) {
-                Shift shift = shiftRepository.findById(shiftId)
-                        .orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
-                if (!shift.getActivity().getId().equals(activityId)) {
-                    throw new HEException(SHIFT_NOT_IN_ACTIVITY, shiftId, activityId);
-                }
-                shifts.add(shift);
-            }
+        for (Integer shiftId : enrollmentDto.getShiftIds()) {
+            Shift shift = shiftRepository.findById(shiftId)
+                    .orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
+            shifts.add(shift);
         }
         
-        Enrollment enrollment = new Enrollment(activity, volunteer, enrollmentDto, shifts);
+        Enrollment enrollment = new Enrollment(volunteer, shifts, enrollmentDto);
         enrollmentRepository.save(enrollment);
 
         return new EnrollmentDto(enrollment);

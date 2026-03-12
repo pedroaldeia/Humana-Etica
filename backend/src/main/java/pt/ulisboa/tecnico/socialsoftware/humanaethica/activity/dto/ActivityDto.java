@@ -35,8 +35,8 @@ public class ActivityDto {
         setName(activity.getName());
         setRegion(activity.getRegion());
         setParticipantsNumberLimit(activity.getParticipantsNumberLimit());
-        setNumberOfEnrollments(activity.getEnrollments().size());
         setNumberOfParticipations(activity.getParticipations().size());
+        setNumberOfEnrollments(activity.getEnrollments().size());
         setDescription(activity.getDescription());
 
         this.themes = activity.getThemes().stream()
@@ -135,6 +135,10 @@ public class ActivityDto {
         this.applicationDeadline = applicationDeadline;
     }
 
+    public void setNumberOfEnrollments(int numberOfEnrollments) {
+        this.numberOfEnrollments = numberOfEnrollments;
+    }
+
     public void setSuspensionJustification(String justification) {
         this.suspensionJustification = justification;
     }
@@ -178,10 +182,6 @@ public class ActivityDto {
 
     public Integer getNumberOfEnrollments() {
         return numberOfEnrollments;
-    }
-
-    public void setNumberOfEnrollments(Integer numberOfEnrollments) {
-        this.numberOfEnrollments = numberOfEnrollments;
     }
 
     public Integer getNumberOfParticipations() {

@@ -5,6 +5,7 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
@@ -14,6 +15,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 class GetEnrollmentsByActivityServiceTest extends SpockTest {
     def activity
     def otherActivity
+    def shift
+    def shift2
 
     def setup() {
         def institution = institutionService.getDemoInstitution()
@@ -23,10 +26,16 @@ class GetEnrollmentsByActivityServiceTest extends SpockTest {
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
+        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_TWO_DAYS.plusHours(2), SHIFT_LOCATION_1, 1)
+        shift = new Shift(activity, shiftDto)
+        shiftRepository.save(shift)
 
         activityDto.name = ACTIVITY_NAME_2
         otherActivity = new Activity(activityDto, institution, new ArrayList<>())
+        def shiftDto2 = createShiftDto(IN_TWO_DAYS.plusHours(2), IN_TWO_DAYS.plusHours(4), SHIFT_LOCATION_1, 1)
+        shift2 = new Shift(otherActivity, shiftDto2)
         activityRepository.save(otherActivity)
+        shiftRepository.save(shift2)
     }
 
     def "get two enrollments of the same activity"() {
@@ -34,11 +43,11 @@ class GetEnrollmentsByActivityServiceTest extends SpockTest {
         def volunteerOne = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         def volunteerTwo = createVolunteer(USER_2_NAME, USER_2_USERNAME, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         and:
-        createEnrollment(activity, volunteerOne, ENROLLMENT_MOTIVATION_1)
-        createEnrollment(activity, volunteerTwo, ENROLLMENT_MOTIVATION_2)
+        createEnrollment(shift, volunteerOne, ENROLLMENT_MOTIVATION_1)
+        createEnrollment(shift, volunteerTwo, ENROLLMENT_MOTIVATION_2)
 
         when:
-        def enrollments = enrollmentService.getEnrollmentsByActivity(activity.id)
+        def enrollments = enrollmentService.getEnrollmentsByActivity(shift.getActivity().getId())
 
         then:
         enrollments.size() == 2
@@ -48,13 +57,13 @@ class GetEnrollmentsByActivityServiceTest extends SpockTest {
 
     def "get one enrollment of an activity"() {
         given:
-        def volunteer = createVolunteer(USER_1_NAME, USER_1_USERNAME, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
+        def volunteer = createVolunteer(USER_2_NAME, USER_2_USERNAME, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         and:
-        createEnrollment(activity, volunteer, ENROLLMENT_MOTIVATION_1)
-        createEnrollment(otherActivity, volunteer, ENROLLMENT_MOTIVATION_2)
+        createEnrollment(shift, volunteer, ENROLLMENT_MOTIVATION_1)
+        createEnrollment(shift2, volunteer, ENROLLMENT_MOTIVATION_2)
 
         when:
-        def enrollments = enrollmentService.getEnrollmentsByActivity(activity.id)
+        def enrollments = enrollmentService.getEnrollmentsByActivity(shift.getActivity().getId())
 
         then:
         enrollments.size() == 1
