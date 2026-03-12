@@ -293,7 +293,7 @@ class SpockTest extends Specification {
         }
         participationDto.volunteerId = volunteer.id
         participationDto.shiftId = activityShifts.first().id
-        def participation = participationService.createParticipation(activity.id, participationDto)
+        def participation = participationService.createParticipation(activityShifts.first().id, participationDto)
         return participationRepository.findById(participation.id).orElse(null)
     }
     @Autowired
