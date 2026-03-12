@@ -3,6 +3,7 @@ package pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -71,9 +72,6 @@ public class Activity {
     private Institution institution;
     @Column(name = "creation_date")
     private LocalDateTime creationDate;
-
-    @OneToMany(mappedBy = "activity")
-    private List<Participation> participations = new ArrayList<>();
 
     @OneToMany(mappedBy = "activity")
     private List<Report> reports = new ArrayList<>();
@@ -213,23 +211,13 @@ public class Activity {
     public Integer getSuspendedByUserId() {return this.suspendedByUserId;}
 
     public List<Participation> getParticipations() {
-        return participations;
-    }
-
-    public void addParticipation(Participation participation) {
-        this.participations.add(participation);
-    }
-
-    public void deleteParticipation(Participation participation) {
-        this.participations.remove(participation);
+        return this.shifts.stream()
+                .flatMap(shift -> shift.getParticipations().stream())
+                .collect(Collectors.toList());
     }
 
     public int getNumberOfParticipatingVolunteers() {
-        return this.participations.size();
-    }
-
-    public void setParticipations(List<Participation> participations) {
-        this.participations = participations;
+        return getParticipations().size();
     }
 
     private void activityCannotBeSuspended() {

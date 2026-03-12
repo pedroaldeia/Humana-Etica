@@ -10,6 +10,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import spock.lang.Unroll
 
@@ -28,6 +29,7 @@ class CreateParticipationMethodTest extends SpockTest {
     def setup() {
         given:
         participationDto = new ParticipationDto()
+        shift.getActivity() >> activity
     }
 
     def "member creates a participation"() {
@@ -45,7 +47,7 @@ class CreateParticipationMethodTest extends SpockTest {
         shift.getParticipantsLimit() >> 3
 
         when:
-        def result = new Participation(activity, volunteer, shift, participationDto)
+        def result = new Participation(volunteer, shift, participationDto)
 
         then: "checks results"
         result.memberRating == 5
@@ -55,8 +57,17 @@ class CreateParticipationMethodTest extends SpockTest {
         result.volunteer == volunteer
         result.shift == shift
         and: "check that it is added"
-        1 * activity.addParticipation(_)
+        1 * shift.addParticipation(_)
         1 * volunteer.addParticipation(_)
+    }
+
+    def "create participation without shift throws exception"() {
+        when:
+        new Participation(volunteer, null, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_REQUIRES_INFORMATION
     }
 
     def "create dto copies shift id from participation"() {
@@ -113,7 +124,7 @@ class CreateParticipationMethodTest extends SpockTest {
         otherParticipation.getVolunteer() >> volunteer
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -132,7 +143,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberRating = null
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -151,7 +162,7 @@ class CreateParticipationMethodTest extends SpockTest {
         otherParticipation.getVolunteer() >> otherVolunteer
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -168,7 +179,7 @@ class CreateParticipationMethodTest extends SpockTest {
         otherParticipation.getVolunteer() >> otherVolunteer
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -188,7 +199,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberRating = rating
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -211,7 +222,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.volunteerRating = rating
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -234,7 +245,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.volunteerReview = review
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -256,7 +267,7 @@ class CreateParticipationMethodTest extends SpockTest {
         shift.getParticipantsLimit() >> 1
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)
@@ -276,7 +287,7 @@ class CreateParticipationMethodTest extends SpockTest {
         participationDto.memberReview = review
 
         when:
-        new Participation(activity, volunteer, shift, participationDto)
+        new Participation(volunteer, shift, participationDto)
 
         then:
         def error = thrown(HEException)

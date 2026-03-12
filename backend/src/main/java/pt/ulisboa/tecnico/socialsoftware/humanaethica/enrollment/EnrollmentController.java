@@ -33,7 +33,7 @@ public class EnrollmentController {
 
     @PostMapping("/shifts/{shiftId}/enrollments")
     @PreAuthorize("(hasRole('ROLE_VOLUNTEER'))")
-    public EnrollmentDto createEnrollment(Principal principal, @PathVariable Integer shiftId, @Valid @RequestBody EnrollmentDto enrollmentDto) {
+    public EnrollmentDto createEnrollment(Principal principal, @Valid @RequestBody EnrollmentDto enrollmentDto) {
         int userId = ((AuthUser) ((Authentication) principal).getPrincipal()).getUser().getId();
         return enrollmentService.createEnrollment(userId, enrollmentDto);
     }

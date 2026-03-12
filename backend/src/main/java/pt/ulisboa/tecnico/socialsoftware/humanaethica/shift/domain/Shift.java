@@ -135,6 +135,10 @@ public class Shift {
     public void addParticipation(Participation participation) {
         this.participations.add(participation);
     }
+
+    public void removeParticipation(Participation participation) {
+        this.participations.remove(participation);
+    }
     
     private void startBeforeEnd() {
         if (!this.getStartTime().isBefore(this.endTime)) {
