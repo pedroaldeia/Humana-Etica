@@ -72,6 +72,10 @@ public class Shift {
         this.participantsLimit = participantsLimit;
     }
 
+    public Integer getNumberOfParticipatingVolunteers() {
+        return this.participations.size();
+    }
+
     public String getLocation() {
         return location;
     }
