@@ -8,6 +8,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import spock.lang.Unroll
 
@@ -22,6 +23,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
     def participation
     def participationDto
     def participationDtoUpdated
+    Shift shift = Mock()
 
     def setup() {
         given:
@@ -35,7 +37,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         participationDto = new ParticipationDto()
         participationDto.memberRating = 4
         participationDto.memberReview = VOLUNTEER_REVIEW
-        participation = new Participation(activity, volunteer, participationDto)
+        participation = new Participation(activity, volunteer, shift, participationDto)
 
 
         participationDtoUpdated = new ParticipationDto()

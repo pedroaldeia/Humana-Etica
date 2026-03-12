@@ -284,10 +284,16 @@ class SpockTest extends Specification {
     public static final String VOLUNTEER_REVIEW = "The activity was fun."
 
     def createParticipation(activity, volunteer, participationDto ) {
-        participationDto.volunteerId = volunteer.getId()
-        def participation = new Participation(activity, volunteer, participationDto)
-        participationRepository.save(participation)
-        return participation
+        def activityShifts = shiftRepository.getShiftsByActivityId(activity.id)
+        if (activityShifts == null || activityShifts.isEmpty()) {
+            def shiftDto = createShiftDto(activity.getStartingDate(), activity.getEndingDate(), SHIFT_LOCATION_1, activity.getParticipantsNumberLimit())
+            shiftService.createShift(activity.id, shiftDto)
+            activityShifts = shiftRepository.getShiftsByActivityId(activity.id)
+        }
+        participationDto.volunteerId = volunteer.id
+        participationDto.shiftId = activityShifts.first().id
+        def participation = participationService.createParticipation(activity.id, participationDto)
+        return participationRepository.findById(participation.id).orElse(null)
     }
     @Autowired
     ParticipationService participationService

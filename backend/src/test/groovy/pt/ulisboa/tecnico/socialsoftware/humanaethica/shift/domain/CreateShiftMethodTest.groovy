@@ -7,6 +7,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
@@ -64,6 +65,23 @@ class CreateShiftMethodTest extends SpockTest {
 
         then:
         result.getEnrollments() == [enrollment]
+    }
+
+    def "add participation to shift"() {
+        given:
+        activity.getStartingDate() >> IN_ONE_DAY
+        activity.getEndingDate() >> IN_THREE_DAYS
+        activity.getState() >> Activity.State.APPROVED
+        activity.getParticipantsNumberLimit() >> 10
+        activity.getShifts() >> []
+        def participation = Mock(Participation)
+
+        when:
+        def result = new Shift(activity, shiftDto)
+        result.addParticipation(participation)
+
+        then:
+        result.getParticipations() == [participation]
     }
 
     def "set enrollments on shift"() {

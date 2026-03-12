@@ -40,7 +40,7 @@ class UpdateVolunteerRatingParticipationServiceTest extends SpockTest {
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
         participationDto.volunteerId = volunteer.getId()
-        participation = participationService.createParticipation(activity.id, participationDto)
+        participation = createParticipation(activity, volunteer, participationDto)
     }
 
     def 'volunteer updates a participation' () {

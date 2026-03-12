@@ -59,7 +59,7 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
 
-        participationService.createParticipation(activity.id,participationDto)
+        createParticipation(activity, volunteer, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
     }
 

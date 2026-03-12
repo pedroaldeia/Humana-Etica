@@ -20,6 +20,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
     private int port
 
     def activity
+    def shift
     def participationDtoMember
     def participationDtoVolunteer
 
@@ -42,7 +43,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
         def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
 
         def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 3)
-        def shift = shiftService.createShift(activity.id, shiftDto)
+        shift = shiftService.createShift(activity.id, shiftDto)
 
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.volunteerId = volunteer.getId()
@@ -61,11 +62,13 @@ class CreateParticipationWebServiceIT extends SpockTest {
         participationDtoMember.memberRating = 5
         participationDtoMember.memberReview = MEMBER_REVIEW
         participationDtoMember.volunteerId = volunteer.id
+        participationDtoMember.shiftId = shift.id
 
         participationDtoVolunteer = new ParticipationDto()
         participationDtoVolunteer.volunteerRating = 5
         participationDtoVolunteer.volunteerReview = VOLUNTEER_REVIEW
         participationDtoVolunteer.volunteerId = volunteer.id
+        participationDtoVolunteer.shiftId = shift.id
     }
 
     def 'member create participation'() {
@@ -84,11 +87,13 @@ class CreateParticipationWebServiceIT extends SpockTest {
         then:
         response.memberRating == 5
         response.memberReview == MEMBER_REVIEW
+        response.shiftId == shift.id
         and:
         participationRepository.getParticipationsByActivityId(activity.id).size() == 1
         def storedParticipant = participationRepository.getParticipationsByActivityId(activity.id).get(0)
         storedParticipant.memberRating == 5
         storedParticipant.memberReview == MEMBER_REVIEW
+        participationService.getParticipationsByActivity(activity.id).get(0).shiftId == shift.id
 
 
         cleanup:
