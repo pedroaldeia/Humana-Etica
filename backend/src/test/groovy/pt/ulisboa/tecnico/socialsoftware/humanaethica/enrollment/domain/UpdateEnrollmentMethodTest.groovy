@@ -47,8 +47,12 @@ class UpdateEnrollmentMethodTest extends SpockTest {
         volunteer = createVolunteer(USER_1_NAME, USER_1_PASSWORD, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
 
         and: "enrollment"
-        def shift = Stub(Shift)
-        enrollment = new Enrollment(activity, volunteer, enrollmentDtoOne, [shift])
+        def shift = Stub(Shift){
+            getStartTime() >> IN_TWO_DAYS.minusHours(2)
+            getEndTime() >> IN_TWO_DAYS
+            getActivity() >> activity
+        }
+        enrollment = new Enrollment(volunteer, [shift], enrollmentDtoOne)
         enrollmentDtoEdit = new EnrollmentDto()
     }
 
@@ -114,7 +118,7 @@ class UpdateEnrollmentMethodTest extends SpockTest {
         and: "enrollment"
         def enrollmentDtoTwo = new EnrollmentDto()
         enrollmentDtoTwo.motivation = ENROLLMENT_MOTIVATION_1
-        enrollmentTwo = new Enrollment(activity2, volunteer, enrollmentDtoTwo, [shiftTwo])
+        enrollmentTwo = new Enrollment(volunteer, [shiftTwo], enrollmentDtoTwo)
         activity2.setApplicationDeadline(ONE_DAY_AGO)
         enrollmentDtoEdit.motivation = ENROLLMENT_MOTIVATION_2
 

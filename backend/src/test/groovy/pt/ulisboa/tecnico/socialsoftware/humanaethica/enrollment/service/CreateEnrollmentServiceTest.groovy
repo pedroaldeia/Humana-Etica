@@ -30,7 +30,7 @@ class CreateEnrollmentServiceTest extends SpockTest {
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
 
-        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 1)
+        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_TWO_DAYS.plusHours(2), SHIFT_LOCATION_1, 1)
         shift = shiftService.createShift(activity.id, shiftDto)
 
         activityDto.name = ACTIVITY_NAME_2
@@ -46,7 +46,7 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentDto.shiftIds = [shift.id]
 
         when:
-        def result = enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+        def result = enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
 
         then:
         result.motivation == ENROLLMENT_MOTIVATION_1
@@ -60,6 +60,20 @@ class CreateEnrollmentServiceTest extends SpockTest {
         storedEnrollment.shifts*.id == [shift.id]
     }
 
+    def 'invalid shift arguments: null shiftIds' () {
+        given:
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        enrollmentDto.shiftIds = null
+
+        when:
+        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.ENROLLMENT_MUST_HAVE_SHIFTS
+    }
+
     def 'invalid shift argument: shift does not exist'() {
         given:
         def enrollmentDto = new EnrollmentDto()
@@ -67,7 +81,7 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentDto.shiftIds = [222]
 
         when:
-        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
 
         then:
         def error = thrown(HEException)
@@ -75,29 +89,14 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentRepository.findAll().isEmpty()
     }
 
-    def 'invalid shift argument: shift is not in activity'() {
-        given:
-        def enrollmentDto = new EnrollmentDto()
-        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
-        enrollmentDto.shiftIds = [otherShift.id]
-
-        when:
-        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
-
-        then:
-        def error = thrown(HEException)
-        error.getErrorMessage() == ErrorMessage.SHIFT_NOT_IN_ACTIVITY
-        enrollmentRepository.findAll().isEmpty()
-    }
-
     @Unroll
-    def 'invalid arguments: volunteerId=#volunteerId | activityId=#activityId'() {
+    def 'invalid arguments: volunteerId=#volunteerId'() {
         given:
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
 
         when:
-        enrollmentService.createEnrollment(getVolunteerId(volunteerId), getActivityId(activityId), getEnrollmentDto(enrollmentValue,enrollmentDto))
+        enrollmentService.createEnrollment(getVolunteerId(volunteerId), getEnrollmentDto(enrollmentValue,enrollmentDto))
 
         then:
         def error = thrown(HEException)
@@ -106,12 +105,9 @@ class CreateEnrollmentServiceTest extends SpockTest {
         enrollmentRepository.findAll().size() == 0
 
         where:
-        volunteerId | activityId | enrollmentValue || errorMessage
-        null        | EXIST      | EXIST           || ErrorMessage.USER_NOT_FOUND
-        NO_EXIST    | EXIST      | EXIST           || ErrorMessage.USER_NOT_FOUND
-        EXIST       | null       | EXIST           || ErrorMessage.ACTIVITY_NOT_FOUND
-        EXIST       | NO_EXIST   | EXIST           || ErrorMessage.ACTIVITY_NOT_FOUND
-        EXIST       | EXIST      | null            || ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION
+        volunteerId | enrollmentValue || errorMessage
+        null        | EXIST           || ErrorMessage.USER_NOT_FOUND
+        NO_EXIST    | EXIST           || ErrorMessage.USER_NOT_FOUND
     }
 
     def getVolunteerId(volunteerId) {

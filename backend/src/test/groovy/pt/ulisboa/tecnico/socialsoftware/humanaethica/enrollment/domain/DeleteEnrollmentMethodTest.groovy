@@ -28,6 +28,7 @@ class DeleteEnrollmentMethodTest extends SpockTest {
     def volunteer
     def activity
     def activity2
+    def shift
     def enrollmentTwo
 
     def setup() {
@@ -52,13 +53,13 @@ class DeleteEnrollmentMethodTest extends SpockTest {
 
         and: "shift"
         def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 2)
-        def shift = new Shift(activity, shiftDto)
+        shift = new Shift(activity, shiftDto)
         shiftRepository.save(shift)
 
         and: "enrollment"
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
-        enrollmentOne = new Enrollment(activity, volunteer, enrollmentDto, [shift])
+        enrollmentOne = new Enrollment(volunteer, [shift], enrollmentDto)
     }
 
 
@@ -67,9 +68,9 @@ class DeleteEnrollmentMethodTest extends SpockTest {
         when: "enrollment is deleted"
         enrollmentOne.delete()
 
-        then: "checks if the enrollment was deleted in the activtiy and volunteer"
+        then: "checks if the enrollment was deleted in the volunteer"
         volunteer.getEnrollments().size() == 0
-        activity.getEnrollments().size() == 0
+        shift.getEnrollments().size() == 0
 
     }
    
@@ -95,7 +96,7 @@ class DeleteEnrollmentMethodTest extends SpockTest {
         and: "enrollment"
         def enrollmentDtoTwo = new EnrollmentDto()
         enrollmentDtoTwo.motivation = ENROLLMENT_MOTIVATION_1
-        enrollmentTwo = new Enrollment(activity2, volunteer, enrollmentDtoTwo, [shiftTwo])
+        enrollmentTwo = new Enrollment(volunteer, [shiftTwo], enrollmentDtoTwo)
         activity2.setApplicationDeadline(ONE_DAY_AGO)
 
         when:

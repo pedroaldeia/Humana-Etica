@@ -6,6 +6,7 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
@@ -22,6 +23,7 @@ class DeleteEnrollmentWebServiceIT extends SpockTest {
     private int port
 
     def activity
+    def shift
     def volunteer
     def enrollmentId
 
@@ -41,15 +43,16 @@ class DeleteEnrollmentWebServiceIT extends SpockTest {
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
 
-        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 2)
-        def shift = shiftService.createShift(activity.id, shiftDto)
+        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 1)
+        shift = new Shift(activity, shiftDto)
+        shiftRepository.save(shift)
 
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.volunteerId = volunteer.id
         enrollmentDto.shiftIds = [shift.id]
 
-        enrollmentService.createEnrollment(volunteer.id ,activity.id, enrollmentDto)
+        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
 
         def storedEnrollment = enrollmentRepository.findAll().get(0)
         enrollmentId = storedEnrollment.id

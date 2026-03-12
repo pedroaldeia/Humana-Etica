@@ -262,22 +262,6 @@ class CreateActivityMethodTest extends SpockTest {
         shifts.isEmpty()
     }
 
-    def "set enrollments on activity"() {
-        given:
-        otherActivity.getName() >> ACTIVITY_NAME_2
-        institution.getActivities() >> [otherActivity]
-        theme.getState() >> Theme.State.APPROVED
-        def activity = new Activity(activityDto, institution, [theme])
-        def firstEnrollment = Mock(Enrollment)
-        def secondEnrollment = Mock(Enrollment)
-
-        when:
-        activity.setEnrollments([firstEnrollment, secondEnrollment])
-
-        then:
-        activity.getEnrollments() == [firstEnrollment, secondEnrollment]
-    }
-
     def "add shift adds it to the activity shifts list"() {
         given:
         otherActivity.getName() >> ACTIVITY_NAME_2
@@ -292,22 +276,6 @@ class CreateActivityMethodTest extends SpockTest {
         then:
         activity.getShifts().size() == 1
         activity.getShifts().contains(shift)
-    }
-
-    def "remove shift removes it from the activity shifts list"() {
-        given:
-        otherActivity.getName() >> ACTIVITY_NAME_2
-        institution.getActivities() >> [otherActivity]
-        theme.getState() >> Theme.State.APPROVED
-        def activity = new Activity(activityDto, institution, [theme])
-        def shift = Mock(Shift)
-        activity.addShift(shift)
-
-        when:
-        activity.removeShift(shift)
-
-        then:
-        activity.getShifts().isEmpty()
     }
 
     def "set shifts replaces the shifts list"() {

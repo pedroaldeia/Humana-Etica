@@ -6,6 +6,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.EnrollmentRepository
 
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
@@ -23,6 +24,7 @@ class UpdateEnrollmentServiceTest extends SpockTest {
     public static final String NO_EXIST = 'noExist'
     def enrollment
     def activity
+    def shift
     def volunteer
 
     def setup() {
@@ -34,10 +36,14 @@ class UpdateEnrollmentServiceTest extends SpockTest {
         and: "an activity"
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
+        and: "a shift"
+        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_TWO_DAYS.plusHours(2), SHIFT_LOCATION_1, 1)
+        shift = new Shift(activity, shiftDto)
+        shiftRepository.save(shift)
         and: "a volunteer"
         volunteer = createVolunteer(USER_1_NAME, USER_1_PASSWORD, USER_1_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         and: "an enrollment"
-        enrollment = createEnrollment(activity, volunteer, ENROLLMENT_MOTIVATION_1)
+        enrollment = createEnrollment(shift, volunteer, ENROLLMENT_MOTIVATION_1)
     }
 
 
@@ -57,7 +63,7 @@ class UpdateEnrollmentServiceTest extends SpockTest {
         def storedEnrollment = enrollmentRepository.findAll().get(0)
         storedEnrollment.motivation == ENROLLMENT_MOTIVATION_2
         storedEnrollment.enrollmentDateTime.isBefore(LocalDateTime.now())
-        storedEnrollment.activity.id == activity.id
+        !storedEnrollment.shifts.isEmpty()
         storedEnrollment.volunteer.id == volunteer.id
     }    
 

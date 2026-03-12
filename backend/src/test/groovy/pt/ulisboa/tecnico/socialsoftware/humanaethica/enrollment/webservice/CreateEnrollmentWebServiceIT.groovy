@@ -9,6 +9,7 @@ import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -36,7 +37,8 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
         activityRepository.save(activity)
 
         def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 1)
-        shift = shiftService.createShift(activity.id, shiftDto)
+        shift = new Shift(activity, shiftDto)
+        shiftRepository.save(shift)
 
         enrollmentDto = new EnrollmentDto()
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
@@ -49,7 +51,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/activities/' + activity.id + '/enrollments')
+                .uri('/shifts/' + shift.id + '/enrollments')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(enrollmentDto)
                 .retrieve()
@@ -60,10 +62,9 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
         response.motivation == ENROLLMENT_MOTIVATION_1
         response.shiftIds == [shift.id]
         and:
-        enrollmentRepository.getEnrollmentsByActivityId(activity.id).size() == 1
-        def storedEnrollment = enrollmentRepository.getEnrollmentsByActivityId(activity.id).get(0)
+        enrollmentRepository.getEnrollmentsByActivityId(shift.getActivity().getId()).size() == 1
+        def storedEnrollment = enrollmentRepository.getEnrollmentsByActivityId(shift.getActivity().getId()).get(0)
         storedEnrollment.motivation == ENROLLMENT_MOTIVATION_1
-        enrollmentService.getEnrollmentsByActivity(activity.id).get(0).shiftIds == [shift.id]
 
         cleanup:
         deleteAll()
@@ -77,7 +78,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/activities/' + activity.id + '/enrollments')
+                .uri('/shifts/' + shift.id + '/enrollments')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(enrollmentDto)
                 .retrieve()
@@ -99,7 +100,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/activities/' + activity.id + '/enrollments')
+                .uri('/shifts/' + shift.id + '/enrollments')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(enrollmentDto)
                 .retrieve()
@@ -121,7 +122,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/activities/' + activity.id + '/enrollments')
+                .uri('/shifts/' + shift.id + '/enrollments')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(enrollmentDto)
                 .retrieve()

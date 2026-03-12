@@ -263,17 +263,18 @@ class SpockTest extends Specification {
     @Autowired
     EnrollmentRepository enrollmentRepository
 
-    def createEnrollment(activity, volunteer, motivation) {
-        def activityShifts = shiftRepository.getShiftsByActivityId(activity.id)
+    def createEnrollment(shift, volunteer, motivation) {
+        def activityId = shift.getActivity().getId()
+        def activityShifts = shiftRepository.getShiftsByActivityId(activityId)
         if (activityShifts == null || activityShifts.isEmpty()) {
-            def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, activity.getParticipantsNumberLimit())
-            shiftService.createShift(activity.id, shiftDto)
-            activityShifts = shiftRepository.getShiftsByActivityId(activity.id)
+            def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, shift.getActivity().getParticipantsNumberLimit())
+            shiftService.createShift(activityId, shiftDto)
+            activityShifts = shiftRepository.getShiftsByActivityId(activityId)
         }
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.setMotivation(motivation)
         enrollmentDto.setShiftIds(activityShifts.collect { it.id })
-        enrollmentService.createEnrollment(volunteer.id, activity.id, enrollmentDto)
+        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
         return enrollmentRepository.findAll().find { it.volunteer.id == volunteer.id && it.motivation == motivation }
     }
 
