@@ -7,6 +7,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.dto.ActivityDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
@@ -55,7 +57,10 @@ class DeleteParticipationMethodTest extends SpockTest {
         participationDto.volunteerReview= VOLUNTEER_REVIEW
         shift.setParticipantsLimit(3)
 
-        participation = new Participation(activity, volunteer, shift, participationDto)
+        shift.setActivity(activity)
+        activity.addShift(shift)
+
+        participation = new Participation(volunteer, shift, participationDto)
     }
 
     def "delete participation"() {
@@ -71,7 +76,7 @@ class DeleteParticipationMethodTest extends SpockTest {
     def "delete one of multiple participations in activity"() {
         given: "another participation for the same activity"
         def otherVolunteer = createVolunteer(USER_2_NAME, USER_2_PASSWORD, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
-        otherParticipation = new Participation(activity, otherVolunteer, shift, participationDto)
+        otherParticipation = new Participation(otherVolunteer, shift, participationDto)
 
         when: "one participation is deleted"
         participation.delete()
@@ -99,7 +104,11 @@ class DeleteParticipationMethodTest extends SpockTest {
         participationDto.memberReview= MEMBER_REVIEW
         participationDto.volunteerRating= 5
         participationDto.volunteerReview= VOLUNTEER_REVIEW
-        otherParticipation = new Participation(otherActivity, volunteer, shift, participationDto)
+        def otherShift = new Shift()
+        otherShift.setParticipantsLimit(3)
+        otherShift.setActivity(otherActivity)
+        otherActivity.addShift(otherShift)
+        otherParticipation = new Participation(volunteer, otherShift, participationDto)
 
 
         when: "one participation is deleted"
@@ -108,6 +117,18 @@ class DeleteParticipationMethodTest extends SpockTest {
         then: "the other participation remains"
         volunteer.getParticipations().size() == 1
         volunteer.getParticipations().contains(otherParticipation)
+    }
+
+    def "set null shift throws exception"() {
+        given:
+        participation = new Participation()
+
+        when:
+        participation.setShift(null)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_REQUIRES_INFORMATION
     }
 
     @TestConfiguration

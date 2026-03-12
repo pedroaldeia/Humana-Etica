@@ -2,16 +2,12 @@ package pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain;
 
 import jakarta.persistence.*;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.ParticipationService;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
 
@@ -27,26 +23,21 @@ public class Participation {
     private String volunteerReview;
     private String memberReview;
 
-
-
-    @ManyToOne
-    private Activity activity;
     @ManyToOne
     private Volunteer volunteer;
     @ManyToOne
     private Shift shift;
 
     public Participation() {}
-    public Participation(Activity activity, Volunteer volunteer, Shift shift, ParticipationDto participationDto) {
-        setActivity(activity);
+    
+    public Participation(Volunteer volunteer, Shift shift, ParticipationDto participationDto) {
         setVolunteer(volunteer);
+        setShift(shift);
         setAcceptanceDate(LocalDateTime.now());
         setMemberRating(participationDto.getMemberRating());
         setMemberReview(participationDto.getMemberReview());
         setVolunteerRating(participationDto.getVolunteerRating());
         setVolunteerReview(participationDto.getVolunteerReview());
-        setShift(shift);
-
 
         verifyInvariants();
     }
@@ -65,7 +56,7 @@ public class Participation {
 
     public void delete(){
         volunteer.deleteParticipation(this);
-        activity.deleteParticipation(this);
+        shift.removeParticipation(this);
     }
 
     public Integer getId() {
@@ -118,12 +109,7 @@ public class Participation {
     }
 
     public Activity getActivity() {
-        return activity;
-    }
-
-    public void setActivity(Activity activity) {
-        this.activity = activity;
-        this.activity.addParticipation(this);
+        return shift.getActivity();
     }
 
     public Volunteer getVolunteer() {
@@ -140,7 +126,11 @@ public class Participation {
     }
 
     public void setShift(Shift shift) {
+        if (shift == null) {
+            throw new HEException(PARTICIPATION_REQUIRES_INFORMATION);
+        }
         this.shift = shift;
+        this.shift.addParticipation(this);
     }
 
     private void verifyInvariants() {
@@ -154,14 +144,14 @@ public class Participation {
     }
 
     private void participateOnce() {
-        if (this.activity.getParticipations().stream()
+        if (getActivity().getParticipations().stream()
                 .anyMatch(participation -> participation != this && participation.getVolunteer() == this.volunteer)) {
             throw new HEException(PARTICIPATION_VOLUNTEER_IS_ALREADY_PARTICIPATING);
         }
     }
 
     private void numberOfParticipantsLessOrEqualLimit() {
-        if (this.activity.getNumberOfParticipatingVolunteers() > this.activity.getParticipantsNumberLimit()) {
+        if (getActivity().getNumberOfParticipatingVolunteers() > getActivity().getParticipantsNumberLimit()) {
             throw new HEException(PARTICIPATION_IS_FULL);
         }
     }
@@ -173,13 +163,13 @@ public class Participation {
     }
 
     private void acceptanceAfterDeadline() {
-        if (this.acceptanceDate.isBefore(this.activity.getApplicationDeadline())) {
+        if (this.acceptanceDate.isBefore(getActivity().getApplicationDeadline())) {
             throw new HEException(PARTICIPATION_ACCEPTANCE_BEFORE_DEADLINE);
         }
     }
 
     private void ratingAfterEnd() {
-        if ((volunteerRating != null || memberRating != null) && LocalDateTime.now().isBefore(activity.getEndingDate())) {
+        if ((volunteerRating != null || memberRating != null) && LocalDateTime.now().isBefore(getActivity().getEndingDate())) {
             throw new HEException(PARTICIPATION_RATING_BEFORE_END);
         }
     }

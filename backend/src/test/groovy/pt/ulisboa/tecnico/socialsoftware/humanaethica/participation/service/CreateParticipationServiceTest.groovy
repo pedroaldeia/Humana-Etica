@@ -89,6 +89,22 @@ class CreateParticipationServiceTest extends SpockTest {
         participationRepository.findAll().isEmpty()
     }
 
+    def 'invalid shift argument: shift is required'() {
+        given:
+        def participationDto = new ParticipationDto()
+        participationDto.memberRating = 5
+        participationDto.memberReview = MEMBER_REVIEW
+        participationDto.volunteerId = volunteer.id
+
+        when:
+        participationService.createParticipation(activity.id, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_REQUIRES_INFORMATION
+        participationRepository.findAll().isEmpty()
+    }
+
     def 'invalid shift argument: shift is not in activity'() {
         given:
         def participationDto = new ParticipationDto()
@@ -140,6 +156,7 @@ class CreateParticipationServiceTest extends SpockTest {
         participationDto.volunteerReview = review
         participationDto.volunteerRating = rating
         participationDto.volunteerId = volunteer.id
+        participationDto.shiftId = shift.id
 
         when:
         participationService.createParticipation(activity.id, participationDto)
@@ -178,6 +195,7 @@ class CreateParticipationServiceTest extends SpockTest {
 
     def getParticipationDto(value, participationDto) {
         if (value == EXIST) {
+            participationDto.shiftId = shift.id
             return participationDto
         }
         return null

@@ -4,20 +4,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.repository.ActivityRepository;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.repository.ShiftRepository;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Member;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.repository.UserRepository;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -84,18 +80,17 @@ public class ParticipationService {
         Volunteer volunteer = (Volunteer) userRepository.findById(participationDto.getVolunteerId()).orElseThrow(() -> new HEException(USER_NOT_FOUND, participationDto.getVolunteerId()));
 
         if (activityId == null) throw  new HEException(ACTIVITY_NOT_FOUND);
-        Activity activity = activityRepository.findById(activityId).orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
+        activityRepository.findById(activityId).orElseThrow(() -> new HEException(ACTIVITY_NOT_FOUND, activityId));
 
-        Shift shift = new Shift();
-        if (participationDto.getShiftId() != null) {
-            Integer shiftId = participationDto.getShiftId();
-            shift = shiftRepository.findById(shiftId).orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
-            if (!shift.getActivity().getId().equals(activityId)) {
-                throw new HEException(SHIFT_NOT_IN_ACTIVITY, shiftId, activityId);
-            }
+        if (participationDto.getShiftId() == null) throw new HEException(PARTICIPATION_REQUIRES_INFORMATION);
+
+        Integer shiftId = participationDto.getShiftId();
+        Shift shift = shiftRepository.findById(shiftId).orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
+        if (!shift.getActivity().getId().equals(activityId)) {
+            throw new HEException(SHIFT_NOT_IN_ACTIVITY, shiftId, activityId);
         }
 
-        Participation participation = new Participation(activity, volunteer, shift, participationDto);
+        Participation participation = new Participation(volunteer, shift, participationDto);
         participationRepository.save(participation);
 
         return new ParticipationDto(participation, User.Role.MEMBER);
