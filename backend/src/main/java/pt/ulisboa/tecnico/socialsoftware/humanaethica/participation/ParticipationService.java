@@ -90,6 +90,7 @@ public class ParticipationService {
         
         Participation participation = new Participation(enrollment, volunteer, shift, participationDto);
         participationRepository.save(participation);
+        enrollment.setParticipation(participation);
 
         return new ParticipationDto(participation, User.Role.MEMBER);
     }

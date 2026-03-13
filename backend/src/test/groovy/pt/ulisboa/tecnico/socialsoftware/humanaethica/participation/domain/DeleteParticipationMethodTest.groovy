@@ -82,7 +82,11 @@ class DeleteParticipationMethodTest extends SpockTest {
     def "delete one of multiple participations in activity"() {
         given: "another participation for the same activity"
         def otherVolunteer = createVolunteer(USER_2_NAME, USER_2_PASSWORD, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
-        otherParticipation = new Participation(enrollment, otherVolunteer, shift, participationDto)
+        def otherEnrollment = new Enrollment()
+        otherEnrollment.addShift(shift)
+        otherEnrollment.setVolunteer(otherVolunteer)
+        otherEnrollment.setMotivation(ENROLLMENT_MOTIVATION_2)
+        otherParticipation = new Participation(otherEnrollment, otherVolunteer, shift, participationDto)
 
         when: "one participation is deleted"
         participation.delete()
@@ -114,7 +118,11 @@ class DeleteParticipationMethodTest extends SpockTest {
         otherShift.setParticipantsLimit(3)
         otherShift.setActivity(otherActivity)
         otherActivity.addShift(otherShift)
-        otherParticipation = new Participation(enrollment, volunteer, otherShift, participationDto)
+        def otherEnrollment = new Enrollment()
+        otherEnrollment.addShift(otherShift)
+        otherEnrollment.setVolunteer(volunteer)
+        otherEnrollment.setMotivation(ENROLLMENT_MOTIVATION_2)
+        otherParticipation = new Participation(otherEnrollment, volunteer, otherShift, participationDto)
 
 
         when: "one participation is deleted"
