@@ -135,6 +135,23 @@ class CreateParticipationServiceTest extends SpockTest {
         participationRepository.findAll().isEmpty()
     }
 
+    def 'invalid enrollment invariant: enrollment does not include participation shift'() {
+        given:
+        def participationDto = new ParticipationDto()
+        participationDto.memberRating = 5
+        participationDto.memberReview = MEMBER_REVIEW
+        participationDto.volunteerId = volunteer.id
+        participationDto.shiftId = otherShift.id
+
+        when:
+        participationService.createParticipation(otherShift.id, enrollment.id, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_ENROLLMENT_MUST_INCLUDE_SHIFT
+        participationRepository.findAll().isEmpty()
+    }
+
 
     @Unroll
     def 'invalid arguments: volunteerId=#volunteerId | shiftId=#shiftId | enrollmentId=#enrollmentId'() {

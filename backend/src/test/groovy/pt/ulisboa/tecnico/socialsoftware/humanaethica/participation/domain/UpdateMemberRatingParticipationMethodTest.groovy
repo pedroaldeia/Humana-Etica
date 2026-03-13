@@ -38,7 +38,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         shift.getActivity() >> activity
         shift.getNumberOfParticipatingVolunteers() >> 0
         shift.getParticipantsLimit() >> 3
-        enrollment.getShift() >> shift
+        enrollment.getShifts() >> [shift]
         enrollment.getVolunteer() >> volunteer
         enrollment.getMotivation() >> ENROLLMENT_MOTIVATION_1
 

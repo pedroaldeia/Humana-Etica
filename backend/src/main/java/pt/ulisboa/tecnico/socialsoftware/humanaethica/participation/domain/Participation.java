@@ -1,7 +1,5 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain;
 
-import java.time.LocalDateTime;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -17,8 +15,6 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
 
@@ -71,6 +67,9 @@ public class Participation {
     public void delete(){
         volunteer.deleteParticipation(this);
         shift.removeParticipation(this);
+        if (this.enrollment != null && this.enrollment.getParticipation() == this) {
+            this.enrollment.setParticipation(null);
+        }
     }
 
     public Integer getId() {
@@ -151,11 +150,16 @@ public class Participation {
     }
 
     public void setEnrollment(Enrollment enrollment) {
+        if (enrollment == null) {
+            throw new HEException(PARTICIPATION_MUST_HAVE_ENROLLMENT);
+        }
         this.enrollment = enrollment;
     }
 
     private void verifyInvariants() {
         hasEnrollment();
+        enrollmentHasParticipationShift();
+        enrollmentParticipationIsUnique();
         participateOnce();
         numberOfParticipantsLessOrEqualLimit();
         acceptanceAfterDeadline();
@@ -166,6 +170,22 @@ public class Participation {
 
     private void hasEnrollment() {
         if (this.getEnrollment() == null) throw new HEException(PARTICIPATION_MUST_HAVE_ENROLLMENT);
+    }
+
+    private void enrollmentHasParticipationShift() {
+        boolean hasShift = this.enrollment.getShifts().stream()
+                .anyMatch(enrollmentShift -> enrollmentShift.getId() != null && enrollmentShift.getId().equals(this.shift.getId())
+                        || enrollmentShift == this.shift);
+
+        if (!hasShift) {
+            throw new HEException(PARTICIPATION_ENROLLMENT_MUST_INCLUDE_SHIFT);
+        }
+    }
+
+    private void enrollmentParticipationIsUnique() {
+        if (this.enrollment.getParticipation() != null && this.enrollment.getParticipation() != this) {
+            throw new HEException(PARTICIPATION_ENROLLMENT_ALREADY_ASSOCIATED);
+        }
     }
 
     private void participateOnce() {

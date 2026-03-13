@@ -11,7 +11,6 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.Particip
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import spock.lang.Unroll
 
@@ -34,7 +33,7 @@ class CreateParticipationMethodTest extends SpockTest {
         shift.getActivity() >> activity
         shift.getNumberOfParticipatingVolunteers() >> 0
         shift.getParticipantsLimit() >> 3
-        enrollment.getShift() >> shift
+        enrollment.getShifts() >> [shift]
         enrollment.getMotivation() >> ENROLLMENT_MOTIVATION_1
         enrollment.getVolunteer() >> volunteer
     }
@@ -86,6 +85,47 @@ class CreateParticipationMethodTest extends SpockTest {
         then:
         def error = thrown(HEException)
         error.getErrorMessage() == ErrorMessage.PARTICIPATION_MUST_HAVE_ENROLLMENT
+    }
+
+    def "create participation violate enrollment must include shift invariant"() {
+        given:
+        def otherShift = Mock(Shift)
+        otherShift.getActivity() >> activity
+        otherShift.getNumberOfParticipatingVolunteers() >> 0
+        otherShift.getParticipantsLimit() >> 3
+        enrollment.getShifts() >> [shift]
+        activity.getParticipations() >> [otherParticipation]
+        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getApplicationDeadline() >> TWO_DAYS_AGO
+        activity.getEndingDate() >> ONE_DAY_AGO
+        activity.getParticipantsNumberLimit() >> 3
+        otherParticipation.getVolunteer() >> otherVolunteer
+
+        when:
+        new Participation(enrollment, volunteer, otherShift, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_ENROLLMENT_MUST_INCLUDE_SHIFT
+    }
+
+    def "create participation violate one-to-zero-or-one enrollment relation"() {
+        given:
+        def anotherParticipation = Mock(Participation)
+        enrollment.getParticipation() >> anotherParticipation
+        activity.getParticipations() >> [otherParticipation]
+        activity.getNumberOfParticipatingVolunteers() >> 2
+        activity.getApplicationDeadline() >> TWO_DAYS_AGO
+        activity.getEndingDate() >> ONE_DAY_AGO
+        activity.getParticipantsNumberLimit() >> 3
+        otherParticipation.getVolunteer() >> otherVolunteer
+
+        when:
+        new Participation(enrollment, volunteer, shift, participationDto)
+
+        then:
+        def error = thrown(HEException)
+        error.getErrorMessage() == ErrorMessage.PARTICIPATION_ENROLLMENT_ALREADY_ASSOCIATED
     }
 
     def "create dto copies shift id from participation"() {
@@ -194,6 +234,7 @@ class CreateParticipationMethodTest extends SpockTest {
         activity.getParticipations() >> [otherParticipation]
         activity.getApplicationDeadline() >> TWO_DAYS_AGO
         activity.getEndingDate() >> ONE_DAY_AGO
+        def enrollmentForOtherShift = Mock(Enrollment)
         and: "a shift"
         def otherShift = Mock(Shift)
         otherShift.getActivity() >> activity
@@ -202,9 +243,11 @@ class CreateParticipationMethodTest extends SpockTest {
         otherParticipation.getVolunteer() >> otherVolunteer
         otherShift.getStartTime() >> TWO_DAYS_AGO
         otherShift.getEndTime() >> ONE_DAY_AGO
+        enrollmentForOtherShift.getShifts() >> [otherShift]
+        enrollmentForOtherShift.getParticipation() >> null
 
         when:
-        new Participation(enrollment, volunteer, otherShift, participationDto)
+        new Participation(enrollmentForOtherShift, volunteer, otherShift, participationDto)
 
         then:
         def error = thrown(HEException)
