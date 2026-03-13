@@ -51,7 +51,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/shifts/' + shift.id + '/enrollments')
+                .uri('/enrollments')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(enrollmentDto)
                 .retrieve()
@@ -78,7 +78,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/shifts/' + shift.id + '/enrollments')
+                .uri('/enrollments')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(enrollmentDto)
                 .retrieve()
@@ -100,7 +100,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/shifts/' + shift.id + '/enrollments')
+                .uri('/enrollments')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(enrollmentDto)
                 .retrieve()
@@ -122,7 +122,7 @@ class CreateEnrollmentWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-                .uri('/shifts/' + shift.id + '/enrollments')
+                .uri('/enrollments')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(enrollmentDto)
                 .retrieve()

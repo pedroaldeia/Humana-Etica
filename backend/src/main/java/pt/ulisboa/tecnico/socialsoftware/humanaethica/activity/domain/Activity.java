@@ -123,7 +123,7 @@ public class Activity {
     }
 
     public void setName(String name) {
-       this.name = name;
+        this.name = name;
     }
 
     public String getRegion() {
@@ -171,9 +171,9 @@ public class Activity {
     }
 
     public List<Enrollment> getEnrollments() {
-        List <Enrollment> enrollments = new ArrayList<>();
-        for (Shift shift : this.getShifts()) enrollments.addAll(shift.getEnrollments());
-        return enrollments;
+        return this.shifts.stream()
+                .flatMap(shift -> shift.getEnrollments().stream())
+                .collect(Collectors.toList());
     }
 
     public void setApplicationDeadline(LocalDateTime applicationDeadline) {
@@ -208,7 +208,9 @@ public class Activity {
         return this.suspensionDate;
     }
 
-    public Integer getSuspendedByUserId() {return this.suspendedByUserId;}
+    public Integer getSuspendedByUserId() {
+        return this.suspendedByUserId;
+    }
 
     public List<Participation> getParticipations() {
         return this.shifts.stream()
@@ -366,7 +368,8 @@ public class Activity {
 
 
     private void hasOneToFiveParticipants() {
-        if (this.participantsNumberLimit == null || this.participantsNumberLimit <= 0 || this.participantsNumberLimit > 5) {
+        if (this.participantsNumberLimit == null || this.participantsNumberLimit <= 0
+                || this.participantsNumberLimit > 5) {
             throw new HEException(ACTIVITY_SHOULD_HAVE_ONE_TO_FIVE_PARTICIPANTS);
         }
     }

@@ -155,11 +155,9 @@ public class Enrollment {
     }
 
     private void enrollOnce() {
-        for (Shift shift : this.getShifts()){
-            if (shift.getEnrollments().stream()
-                    .anyMatch(enrollment -> enrollment != this && enrollment.getVolunteer() == this.volunteer)) {
-                throw new HEException(ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED);
-            }
+        if (this.shifts.stream().flatMap(shift -> shift.getEnrollments().stream())
+                .anyMatch(enrollment -> enrollment != this && enrollment.getVolunteer() == this.volunteer)) {
+            throw new HEException(ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED);
         }
     }
 
