@@ -1,5 +1,8 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -9,14 +12,20 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ACCEPTANCE_BEFORE_DEADLINE;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ENROLLMENT_ALREADY_ASSOCIATED;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_ENROLLMENT_MUST_INCLUDE_SHIFT;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_IS_FULL;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_MUST_HAVE_ENROLLMENT;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_RATING_BEFORE_END;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_RATING_BETWEEN_ONE_AND_FIVE;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_REQUIRES_INFORMATION;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_REVIEW_LENGTH_INVALID;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.PARTICIPATION_VOLUNTEER_IS_ALREADY_PARTICIPATING;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
-
-import java.time.LocalDateTime;
-
-import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
 
 @Entity
 public class Participation {
@@ -31,16 +40,13 @@ public class Participation {
     private String memberReview;
 
     @ManyToOne
-    private Volunteer volunteer;
-    @ManyToOne
     private Shift shift;
-    @OneToOne
+    @OneToOne(optional=false)
     private Enrollment enrollment;
 
     public Participation() {}
     
-    public Participation(Enrollment enrollment, Volunteer volunteer, Shift shift, ParticipationDto participationDto) {
-        setVolunteer(volunteer);
+    public Participation(Enrollment enrollment, Shift shift, ParticipationDto participationDto) {
         setShift(shift);
         setAcceptanceDate(LocalDateTime.now());
         setMemberRating(participationDto.getMemberRating());
@@ -48,7 +54,7 @@ public class Participation {
         setVolunteerRating(participationDto.getVolunteerRating());
         setVolunteerReview(participationDto.getVolunteerReview());
         setEnrollment(enrollment);
-
+        
         verifyInvariants();
     }
 
@@ -65,10 +71,9 @@ public class Participation {
     }
 
     public void delete(){
-        volunteer.deleteParticipation(this);
         shift.removeParticipation(this);
         if (this.enrollment != null && this.enrollment.getParticipation() == this) {
-            this.enrollment.setParticipation(null);
+            this.enrollment.removeParticipation();
         }
     }
 
@@ -124,15 +129,6 @@ public class Participation {
         return shift.getActivity();
     }
 
-    public Volunteer getVolunteer() {
-        return volunteer;
-    }
-
-    public void setVolunteer(Volunteer volunteer) {
-        this.volunteer = volunteer;
-        this.volunteer.addParticipation(this);
-    }
-
     public Shift getShift() {
         return shift;
     }
@@ -142,7 +138,6 @@ public class Participation {
             throw new HEException(PARTICIPATION_REQUIRES_INFORMATION);
         }
         this.shift = shift;
-        this.shift.addParticipation(this);
     }
 
     public Enrollment getEnrollment() {
@@ -154,6 +149,10 @@ public class Participation {
             throw new HEException(PARTICIPATION_MUST_HAVE_ENROLLMENT);
         }
         this.enrollment = enrollment;
+    }
+
+    public Volunteer getVolunteer() {
+        return this.getEnrollment().getVolunteer();
     }
 
     private void verifyInvariants() {
@@ -189,8 +188,13 @@ public class Participation {
     }
 
     private void participateOnce() {
-        if (getActivity().getParticipations().stream()
-                .anyMatch(participation -> participation != this && participation.getVolunteer() == this.volunteer)) {
+        List<Participation> shiftParticipations = getShift().getParticipations();
+        if (shiftParticipations == null) {
+            return;
+        }
+
+        if (shiftParticipations.stream()
+                .anyMatch(participation -> participation != this && participation.getVolunteer() == this.getVolunteer())) {
             throw new HEException(PARTICIPATION_VOLUNTEER_IS_ALREADY_PARTICIPATING);
         }
     }

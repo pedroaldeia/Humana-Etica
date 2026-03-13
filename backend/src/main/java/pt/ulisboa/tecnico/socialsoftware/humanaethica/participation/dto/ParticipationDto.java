@@ -1,11 +1,6 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
-
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler;
 
@@ -27,7 +22,6 @@ public class ParticipationDto {
     public ParticipationDto(Participation participation,  User.Role userRole) {
         this.id = participation.getId();
         this.shiftId = participation.getShift().getId();
-        this.volunteerId = participation.getVolunteer().getId();
         this.enrollmentId = participation.getEnrollment().getId();
         this.acceptanceDate = DateHandler.toISOString(participation.getAcceptanceDate());
 
@@ -56,14 +50,6 @@ public class ParticipationDto {
 
     public void setId(Integer id) {
         this.id = id;
-    }
-
-    public Integer getVolunteerId() {
-        return volunteerId;
-    }
-
-    public void setVolunteerId(Integer volunteerId) {
-        this.volunteerId = volunteerId;
     }
 
     public Integer getMemberRating() {

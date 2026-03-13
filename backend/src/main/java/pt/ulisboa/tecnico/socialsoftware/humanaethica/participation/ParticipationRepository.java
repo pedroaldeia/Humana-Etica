@@ -1,13 +1,14 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.participation;
 
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
 
-import java.util.List;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
 
 @Repository
 @Transactional
@@ -15,6 +16,6 @@ public interface ParticipationRepository extends JpaRepository<Participation, In
     @Query("SELECT p FROM Participation p WHERE p.shift.activity.id = :activityId")
     List<Participation> getParticipationsByActivityId(Integer activityId);
 
-    @Query("SELECT p FROM Participation p WHERE p.volunteer.id = :volunteerId")
+    @Query("SELECT p FROM Participation p JOIN p.enrollment e WHERE e.volunteer.id = :volunteerId")
     List<Participation> getParticipationsForVolunteerId(Integer volunteerId);
 }

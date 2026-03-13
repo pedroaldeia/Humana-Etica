@@ -81,7 +81,6 @@ class CreateParticipationServiceTest extends SpockTest {
         storedParticipation.memberReview == MEMBER_REVIEW
         storedParticipation.acceptanceDate.isBefore(LocalDateTime.now())
         storedParticipation.activity.id == activity.id
-        storedParticipation.volunteer.id == volunteer.id
         storedParticipation.shift.id == shift.id
     }
 
@@ -90,7 +89,6 @@ class CreateParticipationServiceTest extends SpockTest {
         def participationDto = new ParticipationDto()
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
-        participationDto.volunteerId = volunteer.id
         participationDto.shiftId = 222
 
         when:
@@ -107,7 +105,6 @@ class CreateParticipationServiceTest extends SpockTest {
         def participationDto = new ParticipationDto()
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
-        participationDto.volunteerId = volunteer.id
 
         when:
         participationService.createParticipation(null, enrollment.id, participationDto)
@@ -123,7 +120,6 @@ class CreateParticipationServiceTest extends SpockTest {
         def participationDto = new ParticipationDto()
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
-        participationDto.volunteerId = volunteer.id
         participationDto.shiftId = shift.id
 
         when:
@@ -154,12 +150,11 @@ class CreateParticipationServiceTest extends SpockTest {
 
 
     @Unroll
-    def 'invalid arguments: volunteerId=#volunteerId | shiftId=#shiftId | enrollmentId=#enrollmentId'() {
+    def 'invalid arguments: shiftId=#shiftId | enrollmentId=#enrollmentId'() {
         given:
         def participationDto = new ParticipationDto()
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
-        participationDto.volunteerId = getVolunteerId(volunteerId)
 
         when:
         participationService.createParticipation(getShiftId(shiftId), getEnrollmentId(enrollmentId), getParticipationDto(participationValue, participationDto))
@@ -171,14 +166,12 @@ class CreateParticipationServiceTest extends SpockTest {
         participationRepository.findAll().size() == 0
 
         where:
-        volunteerId | shiftId  | enrollmentId | participationValue || errorMessage
-        null        | EXIST    | EXIST        | EXIST              || ErrorMessage.USER_NOT_FOUND
-        NO_EXIST    | EXIST    | EXIST        | EXIST              || ErrorMessage.USER_NOT_FOUND
-        EXIST       | null     | EXIST        | EXIST              || ErrorMessage.SHIFT_NOT_FOUND
-        EXIST       | NO_EXIST | EXIST        | EXIST              || ErrorMessage.SHIFT_NOT_FOUND
-        EXIST       | EXIST    | null         | EXIST              || ErrorMessage.ENROLLMENT_NOT_FOUND
-        EXIST       | EXIST    | NO_EXIST     | EXIST              || ErrorMessage.ENROLLMENT_NOT_FOUND
-        EXIST       | EXIST    | EXIST        | null               || ErrorMessage.PARTICIPATION_REQUIRES_INFORMATION
+        shiftId  | enrollmentId | participationValue || errorMessage
+        null     | EXIST        | EXIST              || ErrorMessage.SHIFT_NOT_FOUND
+        NO_EXIST | EXIST        | EXIST              || ErrorMessage.SHIFT_NOT_FOUND
+        EXIST    | null         | EXIST              || ErrorMessage.ENROLLMENT_NOT_FOUND
+        EXIST    | NO_EXIST     | EXIST              || ErrorMessage.ENROLLMENT_NOT_FOUND
+        EXIST    | EXIST        | null               || ErrorMessage.PARTICIPATION_REQUIRES_INFORMATION
     }
 
     @Unroll
@@ -187,7 +180,6 @@ class CreateParticipationServiceTest extends SpockTest {
         def participationDto = new ParticipationDto()
         participationDto.volunteerReview = review
         participationDto.volunteerRating = rating
-        participationDto.volunteerId = volunteer.id
         participationDto.shiftId = shift.id
 
         when:

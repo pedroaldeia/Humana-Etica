@@ -62,13 +62,11 @@ class CreateParticipationWebServiceIT extends SpockTest {
         participationDtoMember = new ParticipationDto()
         participationDtoMember.memberRating = 5
         participationDtoMember.memberReview = MEMBER_REVIEW
-        participationDtoMember.volunteerId = volunteer.id
         participationDtoMember.shiftId = shift.id
 
         participationDtoVolunteer = new ParticipationDto()
         participationDtoVolunteer.volunteerRating = 5
         participationDtoVolunteer.volunteerReview = VOLUNTEER_REVIEW
-        participationDtoVolunteer.volunteerId = volunteer.id
         participationDtoVolunteer.shiftId = shift.id
     }
 

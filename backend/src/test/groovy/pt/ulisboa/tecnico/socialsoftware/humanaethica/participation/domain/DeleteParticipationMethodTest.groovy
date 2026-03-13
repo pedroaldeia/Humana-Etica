@@ -13,6 +13,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institu
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.dto.ShiftDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.theme.domain.Theme
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.utils.DateHandler
@@ -30,7 +31,7 @@ class DeleteParticipationMethodTest extends SpockTest {
     def participation
     def otherParticipation
     def participationDto
-    def shift = new Shift()
+    def shift
     def enrollment = new Enrollment()
 
     def setup() {
@@ -57,16 +58,22 @@ class DeleteParticipationMethodTest extends SpockTest {
         participationDto.memberReview= MEMBER_REVIEW
         participationDto.volunteerRating= 5
         participationDto.volunteerReview= VOLUNTEER_REVIEW
-        shift.setParticipantsLimit(3)
+        
+        def shiftDto = new ShiftDto()
+        shiftDto.setStartTime(DateHandler.toISOString(TWO_DAYS_AGO))
+        shiftDto.setEndTime(DateHandler.toISOString(ONE_DAY_AGO))
+        shiftDto.setParticipantsNumberLimit(2)
+        shiftDto.setLocation(SHIFT_LOCATION_1)
+        shift = new Shift(activity, shiftDto)
 
-        shift.setActivity(activity)
         activity.addShift(shift)
 
         enrollment.addShift(shift)
         enrollment.setVolunteer(volunteer)
         enrollment.setMotivation(ENROLLMENT_MOTIVATION_1)
 
-        participation = new Participation(enrollment, volunteer, shift, participationDto)
+        participation = new Participation(enrollment, shift, participationDto)
+        shift.addParticipation(participation)
     }
 
     def "delete participation"() {
@@ -74,63 +81,27 @@ class DeleteParticipationMethodTest extends SpockTest {
         participation.delete()
 
         then: "checks results"
-        activity.getParticipations().size() == 0
-        volunteer.getParticipations().size() == 0
+        shift.getParticipations().size() == 0
+        enrollment.getParticipation() == null
 
     }
 
-    def "delete one of multiple participations in activity"() {
-        given: "another participation for the same activity"
+    def "delete one of multiple participations in shift"() {
+        given: "another participation for the same shift"
         def otherVolunteer = createVolunteer(USER_2_NAME, USER_2_PASSWORD, USER_2_EMAIL, AuthUser.Type.NORMAL, User.State.APPROVED)
         def otherEnrollment = new Enrollment()
         otherEnrollment.addShift(shift)
         otherEnrollment.setVolunteer(otherVolunteer)
         otherEnrollment.setMotivation(ENROLLMENT_MOTIVATION_2)
-        otherParticipation = new Participation(otherEnrollment, otherVolunteer, shift, participationDto)
+        otherParticipation = new Participation(otherEnrollment, shift, participationDto)
+        shift.addParticipation(otherParticipation)
 
         when: "one participation is deleted"
         participation.delete()
 
         then: "the other participation remains"
-        activity.getParticipations().size() == 1
-        activity.getParticipations().contains(otherParticipation)
-    }
-
-    def "delete one of multiple participations in volunteer"() {
-        given: "another participation for the same volunteer"
-        def themes = [theme]
-        def activityDto
-        activityDto = new ActivityDto()
-        activityDto.name = ACTIVITY_NAME_1
-        activityDto.region = ACTIVITY_REGION_1
-        activityDto.participantsNumberLimit = 2
-        activityDto.description = ACTIVITY_DESCRIPTION_1
-        activityDto.startingDate = DateHandler.toISOString(TWO_DAYS_AGO)
-        activityDto.endingDate = DateHandler.toISOString(ONE_DAY_AGO)
-        activityDto.applicationDeadline = DateHandler.toISOString(LocalDateTime.now().minusDays(3))
-        def otherActivity = new Activity(activityDto, institution, themes)
-        participationDto = new ParticipationDto()
-        participationDto.memberRating = 4
-        participationDto.memberReview= MEMBER_REVIEW
-        participationDto.volunteerRating= 5
-        participationDto.volunteerReview= VOLUNTEER_REVIEW
-        def otherShift = new Shift()
-        otherShift.setParticipantsLimit(3)
-        otherShift.setActivity(otherActivity)
-        otherActivity.addShift(otherShift)
-        def otherEnrollment = new Enrollment()
-        otherEnrollment.addShift(otherShift)
-        otherEnrollment.setVolunteer(volunteer)
-        otherEnrollment.setMotivation(ENROLLMENT_MOTIVATION_2)
-        otherParticipation = new Participation(otherEnrollment, volunteer, otherShift, participationDto)
-
-
-        when: "one participation is deleted"
-        participation.delete()
-
-        then: "the other participation remains"
-        volunteer.getParticipations().size() == 1
-        volunteer.getParticipations().contains(otherParticipation)
+        shift.getParticipations().size() == 1
+        shift.getParticipations().contains(otherParticipation)
     }
 
     def "set null shift throws exception"() {

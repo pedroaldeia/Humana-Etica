@@ -71,8 +71,8 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         activityRepository.save(activity)
 
         and:
-        createParticipation(shift, enrollmentOne, volunteerOne, participationDto1)
-        createParticipation(shift, enrollmentTwo, volunteerTwo, participationDto2)
+        createParticipation(shift, enrollmentOne, participationDto1)
+        createParticipation(shift, enrollmentTwo, participationDto2)
     }
 
     def 'member gets two participations'() {

@@ -56,8 +56,7 @@ class UpdateMemberRatingParticipationServiceTest extends SpockTest {
         def participationDto = new ParticipationDto()
         participationDto.volunteerRating = 5
         participationDto.volunteerReview = VOLUNTEER_REVIEW
-        participationDto.volunteerId = volunteer.getId()
-        participation = createParticipation(shift, enrollment, volunteer, participationDto)
+        participation = createParticipation(shift, enrollment, participationDto)
     }
 
     def 'member updates a participation' () {
@@ -65,7 +64,6 @@ class UpdateMemberRatingParticipationServiceTest extends SpockTest {
         def updatedParticipationDto = new ParticipationDto()
         updatedParticipationDto.memberReview = MEMBER_REVIEW
         updatedParticipationDto.memberRating = 5
-        updatedParticipationDto.volunteerId = volunteer.getId()
 
         when:
         def result = participationService.memberRating(participation.id, updatedParticipationDto)
@@ -81,7 +79,6 @@ class UpdateMemberRatingParticipationServiceTest extends SpockTest {
         storedParticipation.memberRating == 5
         storedParticipation.acceptanceDate.isBefore(LocalDateTime.now())
         storedParticipation.activity.id == activity.id
-        storedParticipation.volunteer.id == volunteer.id
 
     }
 
