@@ -2,7 +2,6 @@ package pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -14,15 +13,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_AFTER_DEADLINE;
-import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_SHIFTS_OVERLAP;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_MUST_HAVE_SHIFTS;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_REQUIRES_MOTIVATION;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_SHIFTS_NOT_IN_ACTIVITY;
+import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_SHIFTS_OVERLAP;
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_VOLUNTEER_IS_ALREADY_ENROLLED;
-import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.ENROLLMENT_MUST_HAVE_SHIFTS;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Participation;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 
@@ -39,6 +40,8 @@ public class Enrollment {
     @ManyToMany
     @JoinTable(name = "shift_enrollments")
     private List<Shift> shifts = new ArrayList<>();
+    @OneToOne
+    private Participation participation;
 
     public Enrollment() {}
     
@@ -123,6 +126,14 @@ public class Enrollment {
         this.volunteer = volunteer;
         this.volunteer.addEnrollment(this);
     }
+
+    public Participation getParticipation() {
+        return this.participation;
+    }
+
+    public void setParticipation(Participation participation) {
+        this.participation = participation;
+    }  
 
     private void verifyInvariants() {
         motivationIsRequired();

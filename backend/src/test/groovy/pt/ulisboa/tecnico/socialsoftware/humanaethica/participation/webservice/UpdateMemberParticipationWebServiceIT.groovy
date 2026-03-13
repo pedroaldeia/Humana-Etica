@@ -24,6 +24,8 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
     def volunteer
     def participationId
     def member
+    def shift
+    def enrollment
 
     def setup() {
         deleteAll()
@@ -46,8 +48,9 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
 
         def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
 
-        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 3)
-        def shift = shiftService.createShift(activity.id, shiftDto)
+        def shiftDto = createShiftDto(NOW.plusDays(2), NOW.plusDays(3).minusHours(1), SHIFT_LOCATION_1, 3)
+        def shiftResult = shiftService.createShift(activity.id, shiftDto)
+        shift = shiftRepository.findById(shiftResult.id).orElse(null)
 
         def enrollmentDto = new EnrollmentDto()
         enrollmentDto.volunteerId = volunteer.getId()
@@ -55,7 +58,8 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         enrollmentDto.activityId = activity.id
         enrollmentDto.shiftIds = [shift.id]
 
-        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        def enrollmentResult = enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        enrollment = enrollmentRepository.findById(enrollmentResult.id).orElse(null)
 
         activity.setStartingDate(NOW.minusDays(4))
         activity.setEndingDate(NOW.minusDays(3))
@@ -70,7 +74,7 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerId = volunteer.id
         participationDto.shiftId = shift.id
 
-        participationService.createParticipation(shift.id,participationDto)
+        participationService.createParticipation(shift.id, enrollment.id, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
 
     }
@@ -191,7 +195,20 @@ class UpdateMemberParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerId = volunteer.id
         participationDto.shiftId = shift.id
 
-        participationService.createParticipation(shift.id, participationDto)
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.volunteerId = volunteer.getId()
+        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        enrollmentDto.activityId = activity2.id
+        enrollmentDto.shiftIds = [shift.id]
+
+        activity2.setApplicationDeadline(IN_ONE_DAY)
+        activityRepository.save(activity2)
+        def enrollmentResult = enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        def enrollment = enrollmentRepository.findById(enrollmentResult.id).orElse(null)
+        activity2.setApplicationDeadline(NOW.minusDays(2))
+        activityRepository.save(activity2)
+
+        participationService.createParticipation(shift.id, enrollment.id, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
 
 

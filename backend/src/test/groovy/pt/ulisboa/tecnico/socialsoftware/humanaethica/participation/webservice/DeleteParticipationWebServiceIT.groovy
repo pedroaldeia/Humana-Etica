@@ -12,6 +12,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -22,6 +24,8 @@ class DeleteParticipationWebServiceIT extends SpockTest {
     def activity
     def volunteer
     def participationId
+    def shift
+    def enrollment
 
 
     def setup() {
@@ -45,8 +49,21 @@ class DeleteParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
 
+        def shiftDto = createShiftDto(ONE_DAY_AGO, NOW, SHIFT_LOCATION_1, 3)
+        def shiftResult = shiftService.createShift(activity.id, shiftDto)
+        shift = shiftRepository.findById(shiftResult.id).orElse(null)
 
-        createParticipation(activity, volunteer, participationDto)
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        enrollmentDto.shiftIds = [shift.id]
+        activity.setApplicationDeadline(IN_ONE_DAY)
+        activityRepository.save(activity)
+        def enrollmentResult = enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        enrollment = enrollmentRepository.findById(enrollmentResult.id).orElse(null)
+        activity.setApplicationDeadline(TWO_DAYS_AGO)
+        activityRepository.save(activity)
+
+        createParticipation(shift, enrollment, volunteer, participationDto)
 
         def storedParticipation = participationRepository.findAll().get(0)
         participationId = storedParticipation.id

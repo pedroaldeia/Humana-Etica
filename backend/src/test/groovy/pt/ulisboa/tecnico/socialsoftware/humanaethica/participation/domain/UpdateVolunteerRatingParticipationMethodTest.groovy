@@ -9,6 +9,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import spock.lang.Unroll
 
@@ -24,6 +25,7 @@ class UpdateVolunteerRatingParticipationMethodTest extends SpockTest {
     def participationDto
     def participationDtoUpdated
     Shift shift = Mock()
+    Enrollment enrollment = Mock()
 
 
     def setup() {
@@ -37,11 +39,14 @@ class UpdateVolunteerRatingParticipationMethodTest extends SpockTest {
         shift.getActivity() >> activity
         shift.getNumberOfParticipatingVolunteers() >> 0
         shift.getParticipantsLimit() >> 3
+        enrollment.getShift() >> shift
+        enrollment.getVolunteer() >> volunteer
+        enrollment.getMotivation() >> ENROLLMENT_MOTIVATION_1
 
         participationDto = new ParticipationDto()
         participationDto.volunteerRating = 4
         participationDto.volunteerReview = MEMBER_REVIEW
-        participation = new Participation(volunteer, shift, participationDto)
+        participation = new Participation(enrollment, volunteer, shift, participationDto)
 
         participationDtoUpdated = new ParticipationDto()
     }

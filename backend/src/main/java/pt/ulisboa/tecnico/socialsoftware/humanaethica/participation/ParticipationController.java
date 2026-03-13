@@ -29,10 +29,10 @@ public class ParticipationController {
         return participationService.getVolunteerParticipations(userId);
     }
 
-    @PostMapping("/shifts/{shiftId}/participations")
+    @PostMapping("/shifts/{shiftId}/{enrollmentId}/participations")
     @PreAuthorize("(hasRole('ROLE_MEMBER') and hasPermission(#shiftId, 'SHIFT.MEMBER'))")
-    public ParticipationDto createParticipation(@PathVariable Integer shiftId, @Valid @RequestBody ParticipationDto participationDto) {
-        return participationService.createParticipation(shiftId, participationDto);
+    public ParticipationDto createParticipation(@PathVariable Integer shiftId, @PathVariable Integer enrollmentId, @Valid @RequestBody ParticipationDto participationDto){
+        return participationService.createParticipation(shiftId, enrollmentId, participationDto);
     }
 
     @PutMapping("/participations/{participationId}/volunteer")
