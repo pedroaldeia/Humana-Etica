@@ -72,8 +72,8 @@ class GetParticipationsByActivityServiceTest extends SpockTest {
         enrollmentTwo.addShift(shift)
         enrollmentRepository.save(enrollmentTwo)
         and:
-        createParticipation(shift, enrollmentOne, volunteerOne, participationDto1)
-        createParticipation(shift, enrollmentTwo, volunteerTwo, participationDto2)
+        createParticipation(shift, enrollmentOne, participationDto1)
+        createParticipation(shift, enrollmentTwo, participationDto2)
 
         when:
         def participations = participationService.getParticipationsByActivity(activity.id)
@@ -101,8 +101,8 @@ class GetParticipationsByActivityServiceTest extends SpockTest {
         enrollmentInOtherActivity.addShift(shift2)
         enrollmentRepository.save(enrollmentInOtherActivity)
         and:
-        createParticipation(shift, enrollmentInActivity, volunteer, participationDto1)
-        createParticipation(shift2, enrollmentInOtherActivity, volunteer, participationDto1)
+        createParticipation(shift, enrollmentInActivity, participationDto1)
+        createParticipation(shift2, enrollmentInOtherActivity, participationDto1)
 
         when:
         def participations = participationService.getParticipationsByActivity(activity.id)

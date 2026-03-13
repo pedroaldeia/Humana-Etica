@@ -60,7 +60,6 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participationDto.memberReview = MEMBER_REVIEW
         participationDto.volunteerRating = 5
         participationDto.volunteerReview = VOLUNTEER_REVIEW
-        participationDto.volunteerId = volunteer.id
 
         def shiftDto = createShiftDto(NOW.minusDays(4), NOW.minusDays(3), SHIFT_LOCATION_1, 3)
         def shiftResult = shiftService.createShift(activity.id, shiftDto)
@@ -76,7 +75,7 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         activity.setApplicationDeadline(NOW.minusDays(5))
         activityRepository.save(activity)
 
-        createParticipation(shift, enrollment, volunteer, participationDto)
+        createParticipation(shift, enrollment, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
     }
 
@@ -86,7 +85,6 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerRating = 1
         participationDtoUpdate.volunteerReview = "NEW REVIEW"
-        participationDtoUpdate.volunteerId = volunteer.getId()
 
 
         when: 'the member edits the participation'
@@ -149,7 +147,6 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerRating = 1
         participationDtoUpdate.volunteerReview = "ANOTHER_REVIEW"
-        participationDtoUpdate.volunteerId = volunteer.id
 
         when: 'the member tries to edit the participation'
         def response = webClient.put()
@@ -178,7 +175,6 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerRating = 1
         participationDtoUpdate.volunteerReview = "ANOTHER_REVIEW"
-        participationDtoUpdate.volunteerId = volunteer.id
 
         when: 'the admin edits the participation'
         def response = webClient.put()
@@ -206,7 +202,6 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         demoMemberLogin()
         def participationDtoUpdate = new ParticipationDto()
         participationDtoUpdate.volunteerReview = "ANOTHER_REVIEW"
-        participationDtoUpdate.volunteerId = volunteer.id
 
         when: 'the member edits the participation'
         def response = webClient.put()

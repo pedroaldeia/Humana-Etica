@@ -45,7 +45,7 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         participationDto = new ParticipationDto()
         participationDto.memberRating = 4
         participationDto.memberReview = VOLUNTEER_REVIEW
-        participation = new Participation(enrollment, volunteer, shift, participationDto)
+        participation = new Participation(enrollment, shift, participationDto)
 
 
         participationDtoUpdated = new ParticipationDto()
@@ -64,7 +64,6 @@ class UpdateMemberRatingParticipationMethodTest extends SpockTest {
         participation.memberReview == MEMBER_REVIEW
         participation.acceptanceDate.isBefore(LocalDateTime.now())
         participation.activity == activity
-        participation.volunteer == volunteer
     }
 
     @Unroll

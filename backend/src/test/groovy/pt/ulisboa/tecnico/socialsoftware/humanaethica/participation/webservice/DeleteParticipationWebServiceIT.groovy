@@ -47,7 +47,6 @@ class DeleteParticipationWebServiceIT extends SpockTest {
         def participationDto= new ParticipationDto()
         participationDto.volunteerRating = 5
         participationDto.volunteerReview = VOLUNTEER_REVIEW
-        participationDto.volunteerId = volunteer.id
 
         def shiftDto = createShiftDto(ONE_DAY_AGO, NOW, SHIFT_LOCATION_1, 3)
         def shiftResult = shiftService.createShift(activity.id, shiftDto)
@@ -63,7 +62,7 @@ class DeleteParticipationWebServiceIT extends SpockTest {
         activity.setApplicationDeadline(TWO_DAYS_AGO)
         activityRepository.save(activity)
 
-        createParticipation(shift, enrollment, volunteer, participationDto)
+        createParticipation(shift, enrollment, participationDto)
 
         def storedParticipation = participationRepository.findAll().get(0)
         participationId = storedParticipation.id
