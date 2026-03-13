@@ -13,6 +13,9 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain.Parti
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.repository.UserRepository;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.EnrollmentRepository;
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
+
 
 import java.util.Comparator;
 import java.util.List;
@@ -29,6 +32,8 @@ public class ParticipationService {
     private ParticipationRepository participationRepository;
     @Autowired
     private ShiftRepository shiftRepository;
+    @Autowired
+    private EnrollmentRepository enrollmentRepository;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<ParticipationDto> getParticipationsByActivity(Integer activityId) {
@@ -70,10 +75,8 @@ public class ParticipationService {
         return new ParticipationDto(participation,  User.Role.VOLUNTEER);
     }
 
-
-
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ParticipationDto createParticipation(Integer shiftId, ParticipationDto participationDto) {
+    public ParticipationDto createParticipation(Integer shiftId, Integer enrollmentId, ParticipationDto participationDto) {
         if (participationDto == null) throw  new HEException(PARTICIPATION_REQUIRES_INFORMATION);
 
         if (participationDto.getVolunteerId() == null) throw new HEException(USER_NOT_FOUND);
@@ -81,8 +84,11 @@ public class ParticipationService {
 
         if (shiftId == null) throw new HEException(SHIFT_NOT_FOUND);
         Shift shift = shiftRepository.findById(shiftId).orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId));
+
+        if (enrollmentId == null) throw new HEException(ENROLLMENT_NOT_FOUND);
+        Enrollment enrollment = enrollmentRepository.findById(enrollmentId).orElseThrow(() -> new HEException(ENROLLMENT_NOT_FOUND, enrollmentId));
         
-        Participation participation = new Participation(volunteer, shift, participationDto);
+        Participation participation = new Participation(enrollment, volunteer, shift, participationDto);
         participationRepository.save(participation);
 
         return new ParticipationDto(participation, User.Role.MEMBER);

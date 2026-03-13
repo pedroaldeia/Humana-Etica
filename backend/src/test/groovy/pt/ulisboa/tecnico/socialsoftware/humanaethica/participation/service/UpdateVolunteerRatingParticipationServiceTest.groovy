@@ -5,9 +5,13 @@ import org.springframework.boot.test.context.TestConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.BeanConfiguration
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer
 import spock.lang.Unroll
 
 import java.time.LocalDateTime
@@ -23,11 +27,14 @@ class UpdateVolunteerRatingParticipationServiceTest extends SpockTest {
     def participation
     def volunteer
     def member
+    def shift
+    def enrollment
 
 
     def setup() {
         def institution = institutionService.getDemoInstitution()
-        volunteer = authUserService.loginDemoVolunteerAuth().getUser()
+        def volunteerAuthDto = authUserService.loginDemoVolunteerAuth().getUser()
+        volunteer = (Volunteer) userRepository.findById(volunteerAuthDto.id).orElse(null)
         member = authUserService.loginDemoMemberAuth().getUser()
 
         def activityDto = createActivityDto(ACTIVITY_NAME_1,ACTIVITY_REGION_1,3,ACTIVITY_DESCRIPTION_1,
@@ -36,11 +43,22 @@ class UpdateVolunteerRatingParticipationServiceTest extends SpockTest {
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
 
+        def shiftDto = createShiftDto(ONE_DAY_AGO, NOW, SHIFT_LOCATION_1, 3)
+        def shiftResult = shiftService.createShift(activity.id, shiftDto)
+        shift = shiftRepository.findById(shiftResult.id).orElse(null)
+
+        def enrollment = new Enrollment()
+        enrollment.setVolunteer(volunteer)
+        enrollment.setMotivation(ENROLLMENT_MOTIVATION_1)
+        enrollment.setEnrollmentDateTime(TWO_DAYS_AGO)
+        enrollment.addShift(shift)
+        enrollmentRepository.save(enrollment)
+
         def participationDto = new ParticipationDto()
         participationDto.memberRating = 5
         participationDto.memberReview = MEMBER_REVIEW
         participationDto.volunteerId = volunteer.getId()
-        participation = createParticipation(activity, volunteer, participationDto)
+        participation = createParticipation(shift, enrollment, volunteer, participationDto)
     }
 
     def 'volunteer updates a participation' () {

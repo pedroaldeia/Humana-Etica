@@ -21,6 +21,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
     def activity
     def shift
+    def enrollment
     def participationDtoMember
     def participationDtoVolunteer
 
@@ -42,7 +43,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         def volunteer = authUserService.loginDemoVolunteerAuth().getUser()
 
-        def shiftDto = createShiftDto(IN_TWO_DAYS, IN_THREE_DAYS, SHIFT_LOCATION_1, 3)
+        def shiftDto = createShiftDto(NOW.plusDays(2), NOW.plusDays(3).minusHours(1), SHIFT_LOCATION_1, 3)
         shift = shiftService.createShift(activity.id, shiftDto)
 
         def enrollmentDto = new EnrollmentDto()
@@ -50,8 +51,8 @@ class CreateParticipationWebServiceIT extends SpockTest {
         enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
         enrollmentDto.activityId = activity.id
         enrollmentDto.shiftIds = [shift.id]
-
-        enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        def enrollmentResult = enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        enrollment = enrollmentRepository.findById(enrollmentResult.id).orElse(null)
 
         activity.setStartingDate(NOW.minusDays(4))
         activity.setEndingDate(NOW.minusDays(3))
@@ -77,7 +78,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-            .uri('/shifts/' + shift.id + '/participations')
+            .uri('/shifts/' + shift.id + '/' + enrollment.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -108,7 +109,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-            .uri('/shifts/' + shift.id + '/participations')
+            .uri('/shifts/' + shift.id + '/' + enrollment.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -130,7 +131,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-            .uri('/shifts/' + shift.id + '/participations')
+            .uri('/shifts/' + shift.id + '/' + enrollment.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()
@@ -152,7 +153,7 @@ class CreateParticipationWebServiceIT extends SpockTest {
 
         when:
         def response = webClient.post()
-            .uri('/shifts/' + shift.id + '/participations')
+            .uri('/shifts/' + shift.id + '/' + enrollment.id + '/participations')
                 .headers(httpHeaders -> httpHeaders.putAll(headers))
                 .bodyValue(participationDtoMember)
                 .retrieve()

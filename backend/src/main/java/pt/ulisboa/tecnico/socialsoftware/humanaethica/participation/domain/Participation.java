@@ -1,6 +1,14 @@
 package pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.domain;
 
-import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.domain.Enrollment;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.HEException;
@@ -9,6 +17,8 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.Volunteer;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import static pt.ulisboa.tecnico.socialsoftware.humanaethica.exceptions.ErrorMessage.*;
 
@@ -28,10 +38,12 @@ public class Participation {
     private Volunteer volunteer;
     @ManyToOne
     private Shift shift;
+    @OneToOne
+    private Enrollment enrollment;
 
     public Participation() {}
     
-    public Participation(Volunteer volunteer, Shift shift, ParticipationDto participationDto) {
+    public Participation(Enrollment enrollment, Volunteer volunteer, Shift shift, ParticipationDto participationDto) {
         setVolunteer(volunteer);
         setShift(shift);
         setAcceptanceDate(LocalDateTime.now());
@@ -39,6 +51,7 @@ public class Participation {
         setMemberReview(participationDto.getMemberReview());
         setVolunteerRating(participationDto.getVolunteerRating());
         setVolunteerReview(participationDto.getVolunteerReview());
+        setEnrollment(enrollment);
 
         verifyInvariants();
     }
@@ -67,7 +80,6 @@ public class Participation {
     public void setId(Integer id) {
         this.id = id;
     }
-
 
     public LocalDateTime getAcceptanceDate() {
         return acceptanceDate;
@@ -134,14 +146,26 @@ public class Participation {
         this.shift.addParticipation(this);
     }
 
+    public Enrollment getEnrollment() {
+        return this.enrollment;
+    }
+
+    public void setEnrollment(Enrollment enrollment) {
+        this.enrollment = enrollment;
+    }
+
     private void verifyInvariants() {
+        hasEnrollment();
         participateOnce();
         numberOfParticipantsLessOrEqualLimit();
         acceptanceAfterDeadline();
         ratingAfterEnd();
         ratingBetweenOneAndFive();
         reviewSizeIsCorrect();
-        numberOfParticipantsLessOrEqualLimitShift();
+    }
+
+    private void hasEnrollment() {
+        if (this.getEnrollment() == null) throw new HEException(PARTICIPATION_MUST_HAVE_ENROLLMENT);
     }
 
     private void participateOnce() {
@@ -152,12 +176,6 @@ public class Participation {
     }
 
     private void numberOfParticipantsLessOrEqualLimit() {
-        if (getActivity().getNumberOfParticipatingVolunteers() > getActivity().getParticipantsNumberLimit()) {
-            throw new HEException(PARTICIPATION_IS_FULL);
-        }
-    }
-
-    private void numberOfParticipantsLessOrEqualLimitShift() {
         if (this.shift.getNumberOfParticipatingVolunteers() > this.shift.getParticipantsLimit()) {
             throw new HEException(PARTICIPATION_IS_FULL);
         }

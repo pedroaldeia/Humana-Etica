@@ -11,6 +11,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
@@ -21,6 +22,7 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
     private int port
 
     def activity
+    def shift
 
     def setup() {
         deleteAll()
@@ -32,7 +34,7 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         def institution = institutionService.getDemoInstitution()
 
         def activityDto = createActivityDto(ACTIVITY_NAME_1,ACTIVITY_REGION_1,3,ACTIVITY_DESCRIPTION_1,
-                TWO_DAYS_AGO, ONE_DAY_AGO, NOW,null)
+            IN_ONE_DAY, IN_TWO_DAYS, IN_THREE_DAYS, null)
 
         activity = new Activity(activityDto, institution, new ArrayList<>())
         activityRepository.save(activity)
@@ -47,9 +49,30 @@ class GetParticipationsByActivityWebServiceIT extends SpockTest {
         participationDto2.memberRating = 2
         participationDto2.memberReview = MEMBER_REVIEW
 
+        def shiftDto = createShiftDto(activity.getStartingDate(), activity.getEndingDate().minusHours(1), SHIFT_LOCATION_1, 3)
+        def shiftResult = shiftService.createShift(activity.id, shiftDto)
+        shift = shiftRepository.findById(shiftResult.id).orElse(null)
+
+        def enrollmentDtoOne = new EnrollmentDto()
+        enrollmentDtoOne.motivation = ENROLLMENT_MOTIVATION_1
+        enrollmentDtoOne.shiftIds = [shift.id]
+        def enrollmentResultOne = enrollmentService.createEnrollment(volunteerOne.id, enrollmentDtoOne)
+        def enrollmentOne = enrollmentRepository.findById(enrollmentResultOne.id).orElse(null)
+
+        def enrollmentDtoTwo = new EnrollmentDto()
+        enrollmentDtoTwo.motivation = ENROLLMENT_MOTIVATION_2
+        enrollmentDtoTwo.shiftIds = [shift.id]
+        def enrollmentResultTwo = enrollmentService.createEnrollment(volunteerTwo.id, enrollmentDtoTwo)
+        def enrollmentTwo = enrollmentRepository.findById(enrollmentResultTwo.id).orElse(null)
+
+        activity.setApplicationDeadline(TWO_DAYS_AGO)
+        activity.setStartingDate(ONE_DAY_AGO)
+        activity.setEndingDate(NOW)
+        activityRepository.save(activity)
+
         and:
-        createParticipation(activity, volunteerOne, participationDto1)
-        createParticipation(activity, volunteerTwo, participationDto2)
+        createParticipation(shift, enrollmentOne, volunteerOne, participationDto1)
+        createParticipation(shift, enrollmentTwo, volunteerTwo, participationDto2)
     }
 
     def 'member gets two participations'() {

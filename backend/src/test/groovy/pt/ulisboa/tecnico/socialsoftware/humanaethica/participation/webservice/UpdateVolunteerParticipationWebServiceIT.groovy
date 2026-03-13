@@ -11,6 +11,7 @@ import pt.ulisboa.tecnico.socialsoftware.humanaethica.SpockTest
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.activity.domain.Activity
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.auth.domain.AuthUser
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.enrollment.dto.EnrollmentDto
+import pt.ulisboa.tecnico.socialsoftware.humanaethica.shift.domain.Shift;
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.institution.domain.Institution
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.participation.dto.ParticipationDto
 import pt.ulisboa.tecnico.socialsoftware.humanaethica.user.domain.User
@@ -24,6 +25,8 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
     def volunteer
     def participationId
     def member
+    def shift
+    def enrollment
 
 
     def setup() {
@@ -59,7 +62,21 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         participationDto.volunteerReview = VOLUNTEER_REVIEW
         participationDto.volunteerId = volunteer.id
 
-        createParticipation(activity, volunteer, participationDto)
+        def shiftDto = createShiftDto(NOW.minusDays(4), NOW.minusDays(3), SHIFT_LOCATION_1, 3)
+        def shiftResult = shiftService.createShift(activity.id, shiftDto)
+        shift = shiftRepository.findById(shiftResult.id).orElse(null)
+
+        def enrollmentDto = new EnrollmentDto()
+        enrollmentDto.motivation = ENROLLMENT_MOTIVATION_1
+        enrollmentDto.shiftIds = [shift.id]
+        activity.setApplicationDeadline(IN_ONE_DAY)
+        activityRepository.save(activity)
+        def enrollmentResult = enrollmentService.createEnrollment(volunteer.id, enrollmentDto)
+        enrollment = enrollmentRepository.findById(enrollmentResult.id).orElse(null)
+        activity.setApplicationDeadline(NOW.minusDays(5))
+        activityRepository.save(activity)
+
+        createParticipation(shift, enrollment, volunteer, participationDto)
         participationId = participationRepository.findAll().get(0).getId()
     }
 
@@ -188,7 +205,6 @@ class UpdateVolunteerParticipationWebServiceIT extends SpockTest {
         given: 'a demo'
         demoMemberLogin()
         def participationDtoUpdate = new ParticipationDto()
-        participationDtoUpdate.volunteerRating = 1
         participationDtoUpdate.volunteerReview = "ANOTHER_REVIEW"
         participationDtoUpdate.volunteerId = volunteer.id
 
