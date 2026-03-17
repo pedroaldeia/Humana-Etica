@@ -6,6 +6,7 @@ import router from '@/router';
 import User from '@/models/user/User';
 import Institution from '@/models/institution/Institution';
 import Activity from '@/models/activity/Activity';
+import Shift from '@/models/shift/Shift';
 import RegisterInstitution from '@/models/institution/RegisterInstitution';
 import RegisterVolunteer from '@/models/volunteer/RegisterVolunteer';
 import RegisterMember from '@/models/member/RegisterMember';
@@ -464,6 +465,17 @@ export default class RemoteServices {
       .put(`/activities/${activityId}/report`)
       .then((response) => {
         return new Activity(response.data);
+      })
+      .catch(async (error) => {
+        throw Error(await this.errorMessage(error));
+      });
+  }
+
+  static async createShift(activityId: number, shift: Shift) {
+    return httpClient
+      .post(`/activities/${activityId}/shift`, shift)
+      .then((response) => {
+        return new Shift(response.data);
       })
       .catch(async (error) => {
         throw Error(await this.errorMessage(error));
