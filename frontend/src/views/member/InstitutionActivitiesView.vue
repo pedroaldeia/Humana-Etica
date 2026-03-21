@@ -60,6 +60,18 @@
           </template>
           <span>Show Applications</span>
         </v-tooltip>
+        <v-tooltip bottom>
+          <template v-slot:activator="{ on }">
+            <v-icon
+              class="mr-2 action-button"
+              @click="showShifts(item)"
+              v-on="on"
+              data-cy="showShifts"
+              >fa-solid fa-clock
+            </v-icon>
+          </template>
+          <span>Manage Shifts</span>
+        </v-tooltip>
         <v-tooltip bottom v-if="item.state != 'SUSPENDED'">
           <template v-slot:activator="{ on }">
             <v-icon
@@ -260,6 +272,11 @@ export default class InstitutionActivitiesView extends Vue {
   async showEnrollments(activity: Activity) {
     await this.$store.dispatch('setActivity', activity);
     await this.$router.push({ name: 'activity-enrollments' });
+  }
+
+  async showShifts(activity: Activity) {
+    await this.$store.dispatch('setActivity', activity);
+    await this.$router.push({ name: 'activity-shifts' });
   }
 }
 </script>
