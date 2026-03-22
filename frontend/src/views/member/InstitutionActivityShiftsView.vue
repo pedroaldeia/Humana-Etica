@@ -19,6 +19,12 @@
             class="mx-2"
           />
           <v-spacer />
+          <v-btn color="primary"
+            dark
+            @click="newShift"
+            data-cy="newShift"
+            >New Shift</v-btn
+          >
           <v-btn
             color="primary"
             dark
@@ -29,6 +35,13 @@
         </v-card-title>
       </template>
     </v-data-table>
+    <register-shift
+      v-if="addShift && activity && activity.id !== null"
+      v-model="addShift"
+      :activity-id="activity.id"
+      v-on:shift-created="onCreatedShift"
+      v-on:close-dialog="onCloseDialog"
+    />
   </v-card>
 </template>
 
@@ -37,12 +50,19 @@ import { Component, Vue } from 'vue-property-decorator';
 import RemoteServices from '@/services/RemoteServices';
 import Activity from '@/models/activity/Activity';
 import Shift from '@/models/shift/Shift';
+import ShiftDialog from '@/views/member/ShiftDialog.vue';
 
-@Component
+@Component({
+  components: {
+    'register-shift': ShiftDialog,
+  },
+})
 export default class InstitutionActivityShiftsView extends Vue {
-  activity!: Activity;
+  activity: Activity | null = null;
   shifts: Shift[] = [];
   search: string = '';
+
+  addShift: boolean = false;
 
   headers: object = [
     {
@@ -72,7 +92,11 @@ export default class InstitutionActivityShiftsView extends Vue {
   ];
 
   async created() {
-    this.activity = this.$store.getters.getActivity;
+    const selectedActivity = this.$store.getters.getActivity;
+    if (selectedActivity !== null) {
+      this.activity = selectedActivity;
+    }
+
     if (this.activity !== null && this.activity.id !== null) {
       await this.$store.dispatch('loading');
       try {
@@ -82,6 +106,21 @@ export default class InstitutionActivityShiftsView extends Vue {
       }
       await this.$store.dispatch('clearLoading');
     }
+  }
+
+  newShift() {
+    this.addShift = true;
+  }
+
+  async onCreatedShift() {
+    if (this.activity !== null &&this.activity.id !== null) {
+      this.shifts = await RemoteServices.getShiftsByActivity(this.activity.id);
+    }
+    this.addShift = false;
+  }
+
+  onCloseDialog() {
+    this.addShift = false;
   }
 
   async getActivities() {
