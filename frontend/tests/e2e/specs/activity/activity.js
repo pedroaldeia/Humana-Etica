@@ -67,7 +67,7 @@ describe('Activity', () => {
       .should('have.length', 1)
       .eq(0)
       .children()
-      .should('have.length', 13)
+      .should('have.length', 14)
     cy.get('[data-cy="memberActivitiesTable"] tbody tr')
       .eq(0).children().eq(0).should('contain', NAME)
     cy.get('[data-cy="memberActivitiesTable"] tbody tr')
@@ -76,6 +76,9 @@ describe('Activity', () => {
       .eq(0).children().eq(2).should('contain', NUMBER)
     cy.get('[data-cy="memberActivitiesTable"] tbody tr')
       .eq(0).children().eq(6).should('contain', DESCRIPTION);
+    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
+      .eq(0).children().eq(7).should('contain', `0/${NUMBER}`);
+    
     cy.logout();
 
     cy.demoVolunteerLogin();
@@ -132,8 +135,8 @@ describe('Activity', () => {
       .eq(0).children().eq(2).should('contain', REGION)
     cy.get('[data-cy="adminActivitiesTable"] tbody tr')
       .eq(0).children().eq(3).should('contain', NUMBER)
-    cy.get('[data-cy="adminActivitiesTable"] tbody tr')
-      .eq(0).children().eq(4).should('contain', DESCRIPTION);
-    cy.logout();
+      cy.get('[data-cy="adminActivitiesTable"] tbody tr')
+        .eq(0).children().eq(4).should('contain', DESCRIPTION);
+      cy.logout();
+    });
   });
-});
