@@ -28,6 +28,9 @@
           {{ theme.completeName }}
         </v-chip>
       </template>
+      <template v-slot:[`item.shiftsCapacity`]="{ item }">
+        {{ getShiftsCapacity(item) }}
+      </template>
       <template v-slot:[`item.state`]="{ item }">
         <v-tooltip bottom>
           <template v-slot:activator="{ on }">
@@ -171,7 +174,13 @@ export default class InstitutionActivitiesView extends Vue {
       text: 'Description',
       value: 'description',
       align: 'left',
-      width: '30%',
+      width: '25%',
+    },
+    {
+      text: 'Shifts Capacity',
+      value: 'shiftsCapacity',
+      align: 'left',
+      width: '5%',
     },
     {
       text: 'State',
@@ -277,6 +286,13 @@ export default class InstitutionActivitiesView extends Vue {
   async showShifts(activity: Activity) {
     await this.$store.dispatch('setActivity', activity);
     await this.$router.push({ name: 'activity-shifts' });
+  }
+
+  getShiftsCapacity(activity: Activity): string {
+    const totalShiftsCapacity = activity.shifts.reduce((total, shift) => total + (shift.participantsLimit || 0), 0);
+    const activityCapacity = activity.participantsNumberLimit || 0;
+
+    return `${totalShiftsCapacity}/${activityCapacity}`;
   }
 }
 </script>
