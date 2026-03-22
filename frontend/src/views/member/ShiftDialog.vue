@@ -43,7 +43,11 @@
             <v-col cols="12" md="6">
               <v-text-field
                 label="*Location"
-                :rules="[(v) => !!v || 'Location is required']"
+                :rules="[
+                  (v) => !!v || 'Location is required',
+                  (v) => v.length >= 20 || 'Location must be at least 20 characters',
+                  (v) => v.length <= 200 || 'Location must be at most 200 characters',
+                ]"
                 required
                 v-model="shift.location"
                 data-cy="locationInput"
@@ -98,7 +102,9 @@ export default class ShiftDialog extends Vue {
       new Date(this.shift.endTime).getTime() >
         new Date(this.shift.startTime).getTime() &&
       !!this.shift.location &&
-      this.isNumberValid(this.shift.participantsLimit)
+      this.isNumberValid(this.shift.participantsLimit) &&
+      this.shift.location.length >= 20 &&
+      this.shift.location.length <= 200
     );
   }
 
