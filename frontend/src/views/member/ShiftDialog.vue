@@ -99,8 +99,6 @@ export default class ShiftDialog extends Vue {
     return (
       !!this.shift.startTime &&
       !!this.shift.endTime &&
-      new Date(this.shift.endTime).getTime() >
-        new Date(this.shift.startTime).getTime() &&
       !!this.shift.location &&
       this.isNumberValid(this.shift.participantsLimit) &&
       this.shift.location.length >= 20 &&
