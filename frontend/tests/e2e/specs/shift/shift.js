@@ -2,6 +2,16 @@ describe('Shift', () => {
   const ACTIVITY_NAME = 'Shift Test Activity';
   const PARTICIPANTS_LIMIT = '3';
   const SHIFT_LOCATION = 'Main Hall - Room 101';
+  const SHIFT_DATES_OUT_OF_BOUNDS_ERROR =
+    'Shift dates must be within activity date range';
+
+  const parseTableDateTime = (formattedDateTime) => {
+    const [datePart, timePart] = formattedDateTime.split(' ');
+    const [year, month, day] = datePart.split('-').map(Number);
+    const [hours, minutes] = timePart.split(':').map(Number);
+
+    return new Date(year, month - 1, day, hours, minutes, 0, 0);
+  };
 
   beforeEach(() => {
     cy.deleteAllButArs();
@@ -174,6 +184,103 @@ describe('Shift', () => {
     cy.get('.v-overlay__scrim').should('not.be.visible');
 
     cy.get('.shift-dialog').contains('button', 'Close').click();
+
+    cy.logout();
+  });
+
+  it('check error for shift times not comprised within activity times', () => {
+    cy.demoMemberLogin();
+
+    cy.get('[data-cy="institution"]').click();
+    cy.get('[data-cy="activities"]').click();
+
+    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
+      .contains('td', ACTIVITY_NAME)
+      .parent()
+      .as('targetActivityRow');
+
+    cy.get('@targetActivityRow')
+      .find('td')
+      .then(($cells) => {
+        const activityStartLabel = $cells.eq(9).text().trim();
+        const activityEndLabel = $cells.eq(10).text().trim();
+
+        expect(activityStartLabel).to.match(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+        expect(activityEndLabel).to.match(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+
+        const activityStart = parseTableDateTime(activityStartLabel);
+        const activityEnd = parseTableDateTime(activityEndLabel);
+        const oneHourInMilliseconds = 60 * 60 * 1000;
+
+        const beforeActivityStart = new Date(
+          activityStart.getTime() - oneHourInMilliseconds
+        );
+        const justAfterActivityStart = new Date(
+          activityStart.getTime() + oneHourInMilliseconds
+        );
+
+        const justBeforeActivityEnd = new Date(
+          activityEnd.getTime() - oneHourInMilliseconds
+        );
+        const afterActivityEnd = new Date(
+          activityEnd.getTime() + oneHourInMilliseconds
+        );
+
+        cy.get('@targetActivityRow').find('[data-cy="showShifts"]').click();
+
+        cy.get('[data-cy="newShift"]').click();
+        cy.get('.shift-dialog').should('be.visible');
+
+        cy.get('[data-cy="locationInput"]').clear().type(SHIFT_LOCATION);
+        cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT);
+
+        // Pick any valid dates to enable save; request payload will be overridden below.
+        cy.get('#startTimeInput-input').click({ force: true });
+        cy.get('#startTimeInput-wrapper.date-time-picker')
+          .find('.datepicker-day-text')
+          .eq(0)
+          .click({ force: true });
+
+        cy.get('#endTimeInput-input').click({ force: true });
+        cy.get('#endTimeInput-wrapper.date-time-picker')
+          .find('.datepicker-day-text')
+          .eq(1)
+          .click({ force: true });
+
+        // --- ASSERTS ---
+        
+        // Lower bound violation: start time before activity start.
+        cy.intercept('POST', /\/activities\/\d+\/shift$/, (req) => {
+          req.body.startTime = beforeActivityStart.toISOString();
+          req.body.endTime = justAfterActivityStart.toISOString();
+        }).as('createShiftOutOfBoundsLower');
+
+        cy.get('[data-cy="saveShift"]').should('be.enabled').click();
+        cy.wait('@createShiftOutOfBoundsLower');
+        cy.get('.v-alert.error:visible').should(
+          'contain',
+          SHIFT_DATES_OUT_OF_BOUNDS_ERROR
+        );
+        cy.get('.v-alert.error:visible').find('.v-alert__dismissible').click();
+        cy.get('.v-overlay__scrim').should('not.be.visible');
+
+        // Upper bound violation: end time after activity end.
+        cy.intercept('POST', /\/activities\/\d+\/shift$/, (req) => {
+          req.body.startTime = justBeforeActivityEnd.toISOString();
+          req.body.endTime = afterActivityEnd.toISOString();
+        }).as('createShiftOutOfBoundsUpper');
+
+        cy.get('[data-cy="saveShift"]').should('be.enabled').click();
+        cy.wait('@createShiftOutOfBoundsUpper');
+        cy.get('.v-alert.error:visible').should(
+          'contain',
+          SHIFT_DATES_OUT_OF_BOUNDS_ERROR
+        );
+        cy.get('.v-alert.error:visible').find('.v-alert__dismissible').click();
+        cy.get('.v-overlay__scrim').should('not.be.visible');
+
+        cy.get('.shift-dialog').contains('button', 'Close').click();
+      });
 
     cy.logout();
   });
