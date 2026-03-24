@@ -246,7 +246,7 @@ describe('Shift', () => {
           .find('.datepicker-day-text')
           .eq(1)
           .click({ force: true });
-
+          
         // --- ASSERTS ---
         
         // Lower bound violation: start time before activity start.
@@ -278,8 +278,39 @@ describe('Shift', () => {
         );
         cy.get('.v-alert.error:visible').find('.v-alert__dismissible').click();
         cy.get('.v-overlay__scrim').should('not.be.visible');
-
+        
         cy.get('.shift-dialog').contains('button', 'Close').click();
+      });
+
+      it('disables create shift button when activity is not approved', () => {
+        cy.intercept('GET', '/users/*/getInstitution', (req) => {
+          req.continue((res) => {
+            const targetActivity = res.body.activities.find(
+              (activity) => activity.name === ACTIVITY_NAME,
+            );
+    
+            if (targetActivity) {
+              targetActivity.state = 'REPORTED';
+            }
+          });
+        }).as('getInstitutionWithNonApprovedActivity');
+    
+        cy.demoMemberLogin();
+    
+        cy.get('[data-cy="institution"]').click();
+        cy.get('[data-cy="activities"]').click();
+        cy.wait('@getInstitutionWithNonApprovedActivity');
+    
+        cy.get('[data-cy="memberActivitiesTable"] tbody tr')
+          .contains('td', ACTIVITY_NAME)
+          .parent()
+          .find('[data-cy="showShifts"]')
+          .click();
+    
+        cy.url().should('include', '/shifts');
+        cy.get('[data-cy="newShift"]').should('be.disabled');
+    
+        cy.logout();
       });
 
     cy.logout();
