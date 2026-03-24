@@ -39,7 +39,7 @@ describe('Enrollment', () => {
     
     cy.get('[data-cy="shiftOptions"]').click();
     cy.get('.v-list-item:visible').eq(0).click();
-    cy.get('.v-list-item:visible').eq(1).click();
+    cy.get('.v-list-item:visible').eq(2).click();
     cy.get('body').type('{esc}');
 
     cy.get('[data-cy="saveEnrollment"]').click()
@@ -70,6 +70,29 @@ describe('Enrollment', () => {
       .should('have.length', 7)
       .eq(1)
       .should('contain', MOTIVATION)
+
+    cy.logout();
+  });
+
+  it('prevent enrollment with overlapping shifts', () => {
+    const MOTIVATION = 'I want to help, but I cannot be in two places at once!';
+
+    cy.demoVolunteerLogin();
+    cy.get('[data-cy="volunteerActivities"]').click();
+    cy.get('[data-cy="volunteerActivitiesTable"] tbody tr')
+      .eq(0)
+      .find('[data-cy="applyButton"]').click();
+    cy.get('[data-cy="motivationInput"]').type(MOTIVATION);
+
+    cy.get('[data-cy="shiftOptions"]').click();
+    cy.get('.v-list-item:visible').eq(0).click(); 
+    cy.get('.v-list-item:visible').eq(1).click(); 
+    
+    cy.get('body').type('{esc}');
+
+    cy.contains('Selected shifts cannot have overlapping time periods').should('be.visible');
+
+    cy.get('[data-cy="saveEnrollment"]').should('not.exist');
 
     cy.logout();
   });

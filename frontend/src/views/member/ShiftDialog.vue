@@ -36,6 +36,9 @@
                   (v) =>
                     isNumberValid(v) ||
                     'Participants limit must be a positive number',
+                  (v) =>
+                    isNumberValid(v) ||
+                    'Participants limit must be a positive number',
                 ]"
                 required
                 v-model="shift.participantsLimit"
@@ -48,9 +51,8 @@
                 :rules="[
                   (v) => !!v || 'Location is required',
                   (v) =>
-                    !v || v.length >= 20 || 'Location must be at least 20 characters',
-                  (v) =>
-                    !v || v.length <= 200 ||
+                    !v ||
+                    v.length <= 200 ||
                     'Location must be at most 200 characters',
                 ]"
                 required

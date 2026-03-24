@@ -37,8 +37,8 @@ const shift1Start = new Date(tomorrow); shift1Start.setHours(9, 0, 0);
 const shift1End = new Date(tomorrow); shift1End.setHours(12, 0, 0);
 const shift2Start = new Date(tomorrow); shift2Start.setHours(13, 0, 0);
 const shift2End = new Date(tomorrow); shift2End.setHours(16, 0, 0);
-const shift3Start = new Date(tomorrow); shift3Start.setHours(17, 0, 0);
-const shift3End = new Date(tomorrow); shift3End.setHours(20, 0, 0);
+const shift3Start = new Date(tomorrow); shift3Start.setHours(10, 0, 0);
+const shift3End = new Date(tomorrow); shift3End.setHours(12, 0, 0);
 
 Cypress.Commands.add('deleteAllButArs', () => {
   cy.task('queryDatabase', {
@@ -119,12 +119,12 @@ Cypress.Commands.add('createDatabaseInfoForEnrollments', () => {
   })
   // Shift 2: 13:00 -> 16:00
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(4, shift2End.toISOString(), shift2Start.toISOString(), 1, 1),
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(2, shift2End.toISOString(), shift2Start.toISOString(), 1, 1),
     credentials: credentials,
   })
-  // Shift 3: 17:00 -> 20:00
+  // Shift 3 (Overlapping with 1): 10:00 -> 12:00
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(5, shift3End.toISOString(), shift3Start.toISOString(), 1, 1),
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(3, shift3End.toISOString(), shift3Start.toISOString(), 1, 1),
     credentials: credentials,
   })
   cy.task('queryDatabase', {
@@ -133,7 +133,7 @@ Cypress.Commands.add('createDatabaseInfoForEnrollments', () => {
     credentials: credentials,
   })
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(2, tomorrow.toISOString(), tomorrow.toISOString(), 1, 2),
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(4, tomorrow.toISOString(), tomorrow.toISOString(), 1, 2),
     credentials: credentials,
   })
   cy.task('queryDatabase', {
@@ -142,7 +142,7 @@ Cypress.Commands.add('createDatabaseInfoForEnrollments', () => {
     credentials: credentials,
   })
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(3, tomorrow.toISOString(), tomorrow.toISOString(), 1, 3),
+    query: "INSERT INTO " + SHIFT_COLUMNS + generateShiftTuple(5, tomorrow.toISOString(), tomorrow.toISOString(), 1, 3),
     credentials: credentials,
   })
   cy.task('queryDatabase', {
@@ -150,7 +150,7 @@ Cypress.Commands.add('createDatabaseInfoForEnrollments', () => {
     credentials: credentials,
   })
   cy.task('queryDatabase', {
-    query: "INSERT INTO " + ENROLLMENT_SHIFTS_COLUMNS + " VALUES (5, 2)",
+    query: "INSERT INTO " + ENROLLMENT_SHIFTS_COLUMNS + " VALUES (5, 4)",
     credentials: credentials,
   })
 });
