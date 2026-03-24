@@ -20,6 +20,7 @@
           />
           <v-spacer />
           <v-btn color="primary"
+            :disabled="!canCreateShift"
             dark
             @click="newShift"
             data-cy="newShift"
@@ -106,6 +107,12 @@ export default class InstitutionActivityShiftsView extends Vue {
       }
       await this.$store.dispatch('clearLoading');
     }
+  }
+
+  get canCreateShift(): boolean {
+    return this.activity !== null 
+    && this.activity.id !== null
+    && this.activity.state == 'APPROVED';
   }
 
   newShift() {
