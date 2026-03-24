@@ -101,7 +101,9 @@ export default class InstitutionActivityShiftsView extends Vue {
     if (this.activity !== null && this.activity.id !== null) {
       await this.$store.dispatch('loading');
       try {
-        this.shifts = await RemoteServices.getShiftsByActivity(this.activity.id);
+        this.shifts = await RemoteServices.getShiftsByActivity(
+          this.activity.id,
+        );
       } catch (error) {
         await this.$store.dispatch('error', error);
       }
@@ -120,7 +122,7 @@ export default class InstitutionActivityShiftsView extends Vue {
   }
 
   async onCreatedShift() {
-    if (this.activity !== null &&this.activity.id !== null) {
+    if (this.activity !== null && this.activity.id !== null) {
       this.shifts = await RemoteServices.getShiftsByActivity(this.activity.id);
     }
     this.addShift = false;
@@ -134,7 +136,6 @@ export default class InstitutionActivityShiftsView extends Vue {
     await this.$store.dispatch('setActivity', null);
     this.$router.push({ name: 'institution-activities' }).catch(() => {});
   }
-
 }
 </script>
 
@@ -151,4 +152,3 @@ export default class InstitutionActivityShiftsView extends Vue {
   margin-top: 8px;
 }
 </style>
-

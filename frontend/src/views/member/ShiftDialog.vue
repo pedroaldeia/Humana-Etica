@@ -33,7 +33,9 @@
               <v-text-field
                 label="*Participants Limit"
                 :rules="[
-                  (v) => isNumberValid(v) || 'Participants limit must be a positive number',
+                  (v) =>
+                    isNumberValid(v) ||
+                    'Participants limit must be a positive number',
                 ]"
                 required
                 v-model="shift.participantsLimit"
@@ -45,8 +47,11 @@
                 label="*Location"
                 :rules="[
                   (v) => !!v || 'Location is required',
-                  (v) => !v || v.length >= 20 || 'Location must be at least 20 characters',
-                  (v) => !v || v.length <= 200 || 'Location must be at most 200 characters',
+                  (v) =>
+                    !v || v.length >= 20 || 'Location must be at least 20 characters',
+                  (v) =>
+                    !v || v.length <= 200 ||
+                    'Location must be at most 200 characters',
                 ]"
                 required
                 v-model="shift.location"
@@ -109,7 +114,10 @@ export default class ShiftDialog extends Vue {
   async createShift() {
     if ((this.$refs.form as Vue & { validate: () => boolean }).validate()) {
       try {
-        const result = await RemoteServices.createShift(this.activityId, this.shift);
+        const result = await RemoteServices.createShift(
+          this.activityId,
+          this.shift,
+        );
         this.$emit('shift-created', result);
       } catch (error) {
         await this.$store.dispatch('error', error);

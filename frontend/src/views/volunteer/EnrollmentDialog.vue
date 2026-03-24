@@ -24,9 +24,28 @@
                 rows="1"
               ></v-textarea>
             </v-col>
+
+            <v-col cols="12">
+              <v-select
+                v-model="editEnrollment.shiftIds"
+                :items="formattedShifts"
+                item-text="label"
+                item-value="id"
+                label="*Select Shifts"
+                :rules="[(v) => (v && v.length > 0) || 'At least one shift must be selected']"
+                required
+                multiple
+                chips
+                deletable-chips
+                clearable
+                menu-props="offset-y"
+                data-cy="shiftOptions"
+              ></v-select>
+            </v-col>
           </v-row>
         </v-form>
       </v-card-text>
+
       <v-card-actions>
         <v-spacer></v-spacer>
         <v-btn
@@ -50,7 +69,7 @@
   </v-dialog>
 </template>
 <script lang="ts">
-import { Vue, Component, Prop, Model } from 'vue-property-decorator';
+import { Vue, Component, Prop, Model, Watch } from 'vue-property-decorator';
 import RemoteServices from '@/services/RemoteServices';
 import { ISOtoString } from '@/services/ConvertDateService';
 import Enrollment from '@/models/enrollment/Enrollment';
@@ -63,16 +82,42 @@ export default class EnrollmentDialog extends Vue {
   @Prop({ type: Enrollment, required: true }) readonly enrollment!: Enrollment;
 
   editEnrollment: Enrollment = new Enrollment();
+  rawShifts: any[] = [];
 
-  async created() {
-    this.editEnrollment = new Enrollment(this.enrollment);
+  @Watch('dialog', { immediate: true })
+  async onDialogOpened(val: boolean) {
+    if (val) {
+      this.editEnrollment = new Enrollment(this.enrollment);
+      if (this.editEnrollment.activityId) {
+        await this.getShifts();
+      }
+    }
+  }
+
+  get formattedShifts() {
+    return this.rawShifts.map((shift) => ({
+      id: shift.id,
+      label: `${shift.location}: ${ISOtoString(shift.startTime)} → ${ISOtoString(shift.endTime)}`
+    }));
   }
 
   get canSave(): boolean {
     return (
       !!this.editEnrollment.motivation &&
-      this.editEnrollment.motivation.length >= 10
+      this.editEnrollment.motivation.length >= 10 &&
+      this.editEnrollment.shiftIds &&
+      this.editEnrollment.shiftIds.length > 0
     );
+  }
+
+  async getShifts() {
+    try {
+      this.rawShifts = await RemoteServices.getShiftsByActivity(
+        this.editEnrollment.activityId!,
+      );
+    } catch (error) {
+      await this.$store.dispatch('error', error);
+    }
   }
 
   async updateEnrollment() {
@@ -107,6 +152,7 @@ export default class EnrollmentDialog extends Vue {
     }
   }
 }
+
 </script>
 
 <style scoped lang="scss"></style>
