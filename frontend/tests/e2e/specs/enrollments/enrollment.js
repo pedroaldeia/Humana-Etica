@@ -9,7 +9,7 @@ describe('Enrollment', () => {
     cy.deleteAllButArs()
   });
 
-  it.skip('create enrollment', () => {
+  it('create enrollment', () => {
     const MOTIVATION = 'I am very keen to help other people.';
 
     cy.intercept('POST', '/enrollments').as('enroll');
@@ -24,7 +24,7 @@ describe('Enrollment', () => {
       .should('have.length', 3)
       .eq(0)
       .children()
-      .should('have.length', 13)
+      .should('have.length', 14)
       .eq(3)
       .should('contain', 0)
     cy.logout();
@@ -36,6 +36,12 @@ describe('Enrollment', () => {
       .eq(0)
       .find('[data-cy="applyButton"]').click();
     cy.get('[data-cy="motivationInput"]').type(MOTIVATION);
+    
+    cy.get('[data-cy="shiftOptions"]').click();
+    cy.get('.v-list-item:visible').eq(0).click();
+    cy.get('.v-list-item:visible').eq(1).click();
+    cy.get('body').type('{esc}');
+
     cy.get('[data-cy="saveEnrollment"]').click()
     cy.wait('@enroll')
     cy.logout()
@@ -56,9 +62,9 @@ describe('Enrollment', () => {
       .eq(0)
       .find('[data-cy="showEnrollments"]').click()
     cy.wait('@enrollments');
-    // check that there are 1 enrollment
+    // check that there are 2 enrollments
     cy.get('[data-cy="activityEnrollmentsTable"] tbody tr')
-      .should('have.length', 1)
+      .should('have.length', 2)
       .eq(0)
       .children()
       .should('have.length', 7)

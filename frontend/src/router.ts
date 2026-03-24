@@ -24,7 +24,7 @@ import InstitutionThemeView from '@/views/member/InstitutionThemeView.vue';
 import MemberView from '@/views/member/MemberView.vue';
 import VolunteerView from '@/views/volunteer/VolunteerView.vue';
 import InstitutionActivityEnrollmentsView from '@/views/member/InstitutionActivityEnrollmentsView.vue';
-import InstitutionActivityShiftsView from '@/views/member/InstitutionActivityShiftsView.vue'
+import InstitutionActivityShiftsView from '@/views/member/InstitutionActivityShiftsView.vue';
 import InstitutionAssessmentsView from '@/views/member/InstitutionAssessmentsView.vue';
 import VolunteerEnrollmentsView from '@/views/volunteer/VolunteerEnrollmentsView.vue';
 

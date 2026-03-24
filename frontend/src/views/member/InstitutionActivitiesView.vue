@@ -289,7 +289,10 @@ export default class InstitutionActivitiesView extends Vue {
   }
 
   getShiftsCapacity(activity: Activity): string {
-    const totalShiftsCapacity = activity.shifts.reduce((total, shift) => total + (shift.participantsLimit || 0), 0);
+    const totalShiftsCapacity = activity.shifts.reduce(
+      (total, shift) => total + (shift.participantsLimit || 0),
+      0,
+    );
     const activityCapacity = activity.participantsNumberLimit || 0;
 
     return `${totalShiftsCapacity}/${activityCapacity}`;

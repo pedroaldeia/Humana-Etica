@@ -26,26 +26,7 @@ describe('Shift', () => {
   });
 
   it('successfully creates a shift for an existing activity', () => {
-    // This block is repeated in all shift tests and should be moved to beforeEach.
-    // Keeping here for now, and refactor after addressing all existing issues if it makes sense.
-    cy.demoMemberLogin();
-
-    cy.get('[data-cy="institution"]').click();
-    cy.get('[data-cy="activities"]').click();
-
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .contains('td', ACTIVITY_NAME)
-      .parent()
-      .find('[data-cy="showShifts"]')
-      .click();
-
-    cy.url().should('include', '/shifts'); 
-    cy.get('.text-h3').should('contain', ACTIVITY_NAME); 
-    cy.get('[data-cy="activityShiftsTable"]').should('be.visible');
-
-    cy.get('[data-cy="newShift"]').click();
-    cy.get('.shift-dialog').should('be.visible');
-    // 
+    cy.openShiftDialogForActivity(ACTIVITY_NAME);
 
     cy.get('[data-cy="locationInput"]').clear().type(SHIFT_LOCATION);
     cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT);
@@ -91,23 +72,7 @@ describe('Shift', () => {
     const INVALID_SHORT_LOCATION = 'a'.repeat(19);
     const INVALID_LONG_LOCATION = 'a'.repeat(201);
 
-    cy.demoMemberLogin();
-
-    cy.get('[data-cy="institution"]').click();
-    cy.get('[data-cy="activities"]').click();
-
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .contains('td', ACTIVITY_NAME)
-      .parent()
-      .find('[data-cy="showShifts"]')
-      .click();
-
-    cy.url().should('include', '/shifts'); 
-    cy.get('.text-h3').should('contain', ACTIVITY_NAME); 
-    cy.get('[data-cy="activityShiftsTable"]').should('be.visible');
-
-    cy.get('[data-cy="newShift"]').click();
-    cy.get('.shift-dialog').should('be.visible');
+    cy.openShiftDialogForActivity(ACTIVITY_NAME);
 
     cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT);
     
@@ -144,19 +109,7 @@ describe('Shift', () => {
   });
 
   it('check error for shift start date after end Date', () => {
-    cy.demoMemberLogin();
-
-    cy.get('[data-cy="institution"]').click();
-    cy.get('[data-cy="activities"]').click();
-
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .contains('td', ACTIVITY_NAME)
-      .parent()
-      .find('[data-cy="showShifts"]')
-      .click();
-
-    cy.get('[data-cy="newShift"]').click();
-    cy.get('.shift-dialog').should('be.visible');
+    cy.openShiftDialogForActivity(ACTIVITY_NAME);
 
     cy.get('[data-cy="locationInput"]').clear().type(SHIFT_LOCATION);
     cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT);
