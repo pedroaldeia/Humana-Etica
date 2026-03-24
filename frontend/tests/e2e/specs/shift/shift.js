@@ -4,6 +4,8 @@ describe('Shift', () => {
   const SHIFT_LOCATION = 'Main Hall - Room 101';
   const SHIFT_DATES_OUT_OF_BOUNDS_ERROR =
     'Shift dates must be within activity date range';
+  const SHIFT_PARTICIPANTS_LIMIT_EXCEEDS_ACTIVITY_PARTICIPANTS_LIMIT =
+    'Total participants of shifts exceeds activity limit'
 
   const parseTableDateTime = (formattedDateTime) => {
     const [datePart, timePart] = formattedDateTime.split(' ');
@@ -312,6 +314,79 @@ describe('Shift', () => {
     
         cy.logout();
       });
+
+    cy.logout();
+  });
+
+  it('check error when sum of shift participants limits exceeds activity limit', () => {
+    const FIRST_SHIFT_LOCATION = `${SHIFT_LOCATION} - A`;
+    const SECOND_SHIFT_LOCATION = `${SHIFT_LOCATION} - B`;
+
+    cy.demoMemberLogin();
+
+    cy.get('[data-cy="institution"]').click();
+    cy.get('[data-cy="activities"]').click();
+
+    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
+      .contains('td', ACTIVITY_NAME)
+      .parent()
+      .find('[data-cy="showShifts"]')
+      .click();
+
+    // Create first valid shift (participants limit 3).
+    cy.get('[data-cy="newShift"]').click();
+    cy.get('.shift-dialog').should('be.visible');
+
+    cy.get('[data-cy="locationInput"]').clear().type(FIRST_SHIFT_LOCATION);
+    cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT);
+
+    cy.get('#startTimeInput-input').click({ force: true });
+    cy.get('#startTimeInput-wrapper.date-time-picker')
+      .find('.datepicker-day-text')
+      .eq(0)
+      .click({ force: true });
+
+    cy.get('#endTimeInput-input').click({ force: true });
+    cy.get('#endTimeInput-wrapper.date-time-picker')
+      .find('.datepicker-day-text')
+      .eq(1)
+      .click({ force: true });
+
+    cy.get('[data-cy="saveShift"]').should('not.be.disabled').click();
+    cy.get('.shift-dialog').should('not.exist');
+
+    // Try creating second shift with participants limit 3.
+    // With demo data activity limit 5, total becomes 6 and must fail.
+    cy.get('[data-cy="newShift"]').click();
+    cy.get('.shift-dialog').should('be.visible');
+
+    cy.get('[data-cy="locationInput"]').clear().type(SECOND_SHIFT_LOCATION);
+    cy.get('[data-cy="participantsLimitInput"]').clear().type(PARTICIPANTS_LIMIT);
+
+    cy.get('#startTimeInput-input').click({ force: true });
+    cy.get('#startTimeInput-wrapper.date-time-picker')
+      .find('.datepicker-day-text')
+      .eq(0)
+      .click({ force: true });
+
+    cy.get('#endTimeInput-input').click({ force: true });
+    cy.get('#endTimeInput-wrapper.date-time-picker')
+      .find('.datepicker-day-text')
+      .eq(1)
+      .click({ force: true });
+
+    // --- ASSERTS ---
+    cy.get('[data-cy="saveShift"]').should('be.enabled').click();
+
+    cy.get('.v-alert.error:visible')
+      .should('contain', SHIFT_PARTICIPANTS_LIMIT_EXCEEDS_ACTIVITY_PARTICIPANTS_LIMIT);
+
+    cy.get('.v-alert.error:visible')
+      .find('.v-alert__dismissible')
+      .click();
+
+    cy.get('.v-overlay__scrim').should('not.be.visible');
+    cy.get('.shift-dialog').contains('button', 'Close').click();
 
     cy.logout();
   });
