@@ -32,19 +32,27 @@
                 item-text="label"
                 item-value="id"
                 label="*Select Shifts"
-                :rules="[(v) => (v && v.length > 0) || 'At least one shift must be selected']"
+                :rules="[
+                  (v) =>
+                    (v && v.length > 0) ||
+                    'At least one shift must be selected',
+                  (v) =>
+                    !hasOverlappingShifts(v) ||
+                    'Selected shifts cannot have overlapping time periods',
+                ]"
                 required
                 multiple
                 chips
                 deletable-chips
                 clearable
-                menu-props="offset-y"
+                :menu-props="{ offsetY: true, nudgeBottom: 25 }"
                 data-cy="shiftOptions"
               ></v-select>
             </v-col>
           </v-row>
         </v-form>
       </v-card-text>
+
 
       <v-card-actions>
         <v-spacer></v-spacer>
@@ -97,7 +105,9 @@ export default class EnrollmentDialog extends Vue {
   get formattedShifts() {
     return this.rawShifts.map((shift) => ({
       id: shift.id,
-      label: `${shift.location}: ${ISOtoString(shift.startTime)} → ${ISOtoString(shift.endTime)}`
+      label: `${shift.location}: ${ISOtoString(
+        shift.startTime,
+      )} → ${ISOtoString(shift.endTime)}`,
     }));
   }
 
@@ -106,8 +116,31 @@ export default class EnrollmentDialog extends Vue {
       !!this.editEnrollment.motivation &&
       this.editEnrollment.motivation.length >= 10 &&
       this.editEnrollment.shiftIds &&
-      this.editEnrollment.shiftIds.length > 0
+      this.editEnrollment.shiftIds.length > 0 &&
+      !this.hasOverlappingShifts(this.editEnrollment.shiftIds)
     );
+  }
+
+  hasOverlappingShifts(shiftIds: number[]): boolean {
+    if (!shiftIds || shiftIds.length <= 1) return false;
+
+    const selectedShifts = this.rawShifts
+      .filter((shift) => shiftIds.includes(shift.id))
+      .map((shift) => ({
+        startTime: new Date(shift.startTime).getTime(),
+        endTime: new Date(shift.endTime).getTime(),
+      }))
+      // Ordena os turnos por ordem cronológica (startTime)
+      .sort((a, b) => a.startTime - b.startTime);
+
+    // Percorre a lista e verifica se o fim do turno atual sobrepõe o início do turno seguinte
+    for (let i = 0; i < selectedShifts.length - 1; i++) {
+      if (selectedShifts[i].endTime > selectedShifts[i + 1].startTime) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   async getShifts() {
