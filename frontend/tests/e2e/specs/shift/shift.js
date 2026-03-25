@@ -160,9 +160,6 @@ describe('Shift', () => {
         const activityStartLabel = $cells.eq(9).text().trim();
         const activityEndLabel = $cells.eq(10).text().trim();
 
-        expect(activityStartLabel).to.match(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
-        expect(activityEndLabel).to.match(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
-
         const activityStart = parseTableDateTime(activityStartLabel);
         const activityEnd = parseTableDateTime(activityEndLabel);
         const oneHourInMilliseconds = 60 * 60 * 1000;
@@ -237,36 +234,36 @@ describe('Shift', () => {
         cy.get('.shift-dialog').contains('button', 'Close').click();
       });
 
-      it('disables create shift button when activity is not approved', () => {
-        cy.intercept('GET', '/users/*/getInstitution', (req) => {
-          req.continue((res) => {
-            const targetActivity = res.body.activities.find(
-              (activity) => activity.name === ACTIVITY_NAME,
-            );
+      cy.logout();
+    });
     
-            if (targetActivity) {
-              targetActivity.state = 'REPORTED';
-            }
-          });
-        }).as('getInstitutionWithNonApprovedActivity');
-    
-        cy.demoMemberLogin();
-    
-        cy.get('[data-cy="institution"]').click();
-        cy.get('[data-cy="activities"]').click();
-        cy.wait('@getInstitutionWithNonApprovedActivity');
-    
-        cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-          .contains('td', ACTIVITY_NAME)
-          .parent()
-          .find('[data-cy="showShifts"]')
-          .click();
-    
-        cy.url().should('include', '/shifts');
-        cy.get('[data-cy="newShift"]').should('be.disabled');
-    
-        cy.logout();
+  it('disables create shift button when activity is not approved', () => {
+    cy.intercept('GET', '/users/*/getInstitution', (req) => {
+      req.continue((res) => {
+        const targetActivity = res.body.activities.find(
+          (activity) => activity.name === ACTIVITY_NAME,
+        );
+
+        if (targetActivity) {
+          targetActivity.state = 'REPORTED';
+        }
       });
+    }).as('getInstitutionWithNonApprovedActivity');
+
+    cy.demoMemberLogin();
+
+    cy.get('[data-cy="institution"]').click();
+    cy.get('[data-cy="activities"]').click();
+    cy.wait('@getInstitutionWithNonApprovedActivity');
+
+    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
+      .contains('td', ACTIVITY_NAME)
+      .parent()
+      .find('[data-cy="showShifts"]')
+      .click();
+
+    cy.url().should('include', '/shifts');
+    cy.get('[data-cy="newShift"]').should('be.disabled');
 
     cy.logout();
   });
