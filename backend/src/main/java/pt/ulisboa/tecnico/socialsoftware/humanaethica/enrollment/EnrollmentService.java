@@ -92,7 +92,19 @@ public class EnrollmentService {
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
                 .orElseThrow(() -> new HEException(ENROLLMENT_NOT_FOUND, enrollmentId));
 
-        enrollment.update(enrollmentDto);
+        List<Integer> shiftIds = enrollmentDto.getShiftIds();
+        if (shiftIds != null) {
+            if (shiftIds.isEmpty()) {
+                throw new HEException(ENROLLMENT_AT_LEAST_ONE_SHIFT);
+            }
+            List<Shift> shifts = shiftIds.stream()
+                    .map(shiftId -> shiftRepository.findById(shiftId)
+                            .orElseThrow(() -> new HEException(SHIFT_NOT_FOUND, shiftId)))
+                    .toList();
+            enrollment.update(enrollmentDto, shifts);
+        } else {
+            enrollment.update(enrollmentDto);
+        }
 
         return new EnrollmentDto(enrollment);
 

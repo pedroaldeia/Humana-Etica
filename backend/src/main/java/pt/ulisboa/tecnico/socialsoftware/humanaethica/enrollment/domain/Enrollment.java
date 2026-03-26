@@ -48,6 +48,39 @@ public class Enrollment {
         verifyInvariants();
     }
 
+    public void update(EnrollmentDto enrollmentDto, List<Shift> shifts) {
+        setMotivation(enrollmentDto.getMotivation());
+        setShifts(shifts);
+
+        editOrDeleteEnrollmentBeforeDeadline();
+        verifyInvariants();
+    }
+
+    public void setShifts(List<Shift> newShifts) {
+        if (newShifts == null || newShifts.isEmpty()) {
+            throw new HEException(ENROLLMENT_AT_LEAST_ONE_SHIFT);
+        }
+
+        List<Shift> oldShifts = new ArrayList<>(this.shifts);
+
+        newShifts.forEach(shift -> {
+            if (!this.shifts.contains(shift)) {
+                addShift(shift);
+            }
+        });
+
+        oldShifts.forEach(shift -> {
+            if (!newShifts.contains(shift)) {
+                removeShift(shift);
+            }
+        });
+    }
+
+    public void removeShift(Shift shift) {
+        this.shifts.remove(shift);
+        shift.removeEnrollment(this);
+    }
+
     public void delete() {
         volunteer.removeEnrollment(this);
         shifts.forEach(shift -> shift.removeEnrollment(this));
