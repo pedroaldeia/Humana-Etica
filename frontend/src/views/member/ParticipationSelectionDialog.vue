@@ -32,6 +32,21 @@
               ></v-textarea>
             </v-col>
           </v-row>
+          <v-row>
+            <v-col cols="12">
+              <v-select
+                v-model="selectedShiftId"
+                :items="formattedShifts"
+                item-text="label"
+                item-value="id"
+                label="*Select Shift to Participate"
+                required
+                clearable
+                :menu-props="{ offsetY: true, nudgeBottom: 25 }"
+                data-cy="shiftOptions"
+              ></v-select>
+            </v-col>
+          </v-row>
         </v-form>
       </v-card-text>
       <v-card-actions>
@@ -59,10 +74,11 @@
   </v-dialog>
 </template>
 <script lang="ts">
-import { Vue, Component, Prop, Model } from 'vue-property-decorator';
+import { Vue, Component, Prop, Model, Watch } from 'vue-property-decorator';
 import RemoteServices from '@/services/RemoteServices';
 import { ISOtoString } from '@/services/ConvertDateService';
 import Participation from '@/models/participation/Participation';
+import Shift from '@/models/shift/Shift';
 
 @Component({
   methods: { ISOtoString },
@@ -71,15 +87,53 @@ export default class ParticipationSelectionDialog extends Vue {
   @Model('dialog', Boolean) dialog!: boolean;
   @Prop({ type: Participation, required: true })
   readonly participation!: Participation;
+  @Prop({ type: Array, required: true })
+  readonly shiftIds!: number[];
 
   participations: Participation[] = [];
   editParticipation: Participation = new Participation();
+  rawShifts: Shift[] = [];
+  selectedShiftId: number | null = null;
 
-  async created() {
-    this.editParticipation = new Participation(this.participation);
-    this.participations = await RemoteServices.getActivityParticipations(
-      this.editParticipation.activityId,
-    );
+  @Watch('dialog', { immediate: true })
+  async onDialogOpened(val: boolean) {
+    if (val) {
+      this.editParticipation = new Participation(this.participation);
+      this.selectedShiftId = this.editParticipation.shiftId
+        ? this.editParticipation.shiftId
+        : this.shiftIds.length
+          ? this.shiftIds[0]
+          : null;
+      this.participations = await RemoteServices.getActivityParticipations(
+        this.editParticipation.activityId,
+      );
+      if (this.editParticipation.activityId) {
+        await this.getShifts();
+      }
+    }
+  }
+
+  async getShifts() {
+    try {
+      this.rawShifts = await RemoteServices.getShiftsByActivity(
+        this.editParticipation.activityId!,
+      ).then((shifts) =>
+        shifts.filter((shift) =>
+          this.shiftIds.includes(shift.id!),
+        ),
+      );
+    } catch (error) {
+      await this.$store.dispatch('error', error);
+    }
+  }
+
+  get formattedShifts() {
+    return this.rawShifts.map((shift) => ({
+      id: shift.id,
+      label: `${shift.location}: ${ISOtoString(
+        shift.startTime,
+      )} → ${ISOtoString(shift.endTime)}`,
+    }));
   }
 
   get isReviewValid(): boolean {
@@ -108,17 +162,31 @@ export default class ParticipationSelectionDialog extends Vue {
   async createUpdateParticipation() {
     if ((this.$refs.form as Vue & { validate: () => boolean }).validate()) {
       try {
-        const result =
-          this.editParticipation.id !== null
-            ? await RemoteServices.updateParticipationMember(
-                this.editParticipation.id,
-                this.editParticipation,
-              )
-            : await RemoteServices.createParticipation(
-                this.editParticipation.activityId!,
-                this.editParticipation,
-              );
-        this.$emit('save-participation', result);
+        if (this.editParticipation.id !== null) {
+          const result = await RemoteServices.updateParticipationMember(
+            this.editParticipation.id,
+            this.editParticipation,
+          );
+          this.$emit('save-participation', result);
+        } else {
+          if (!this.editParticipation.enrollmentId || !this.selectedShiftId) {
+            await this.$store.dispatch(
+              'error',
+              'Select one shift before saving participation',
+            );
+            return;
+          }
+
+          const participationToCreate = new Participation(this.editParticipation);
+          participationToCreate.shiftId = this.selectedShiftId;
+
+          const createdParticipation = await RemoteServices.createParticipation(
+            this.selectedShiftId,
+            this.editParticipation.enrollmentId,
+            participationToCreate,
+          );
+          this.$emit('save-participation', createdParticipation);
+        }
         this.$emit('close-participation-dialog');
       } catch (error) {
         await this.$store.dispatch('error', error);

@@ -62,9 +62,9 @@ describe('Enrollment', () => {
       .eq(0)
       .find('[data-cy="showEnrollments"]').click()
     cy.wait('@enrollments');
-    // check that there are 2 enrollments
+    // check that there is 1 enrollment
     cy.get('[data-cy="activityEnrollmentsTable"] tbody tr')
-      .should('have.length', 2)
+      .should('have.length', 1)
       .eq(0)
       .children()
       .should('have.length', 7)

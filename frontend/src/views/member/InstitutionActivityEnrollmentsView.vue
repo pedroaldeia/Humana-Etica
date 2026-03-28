@@ -108,6 +108,7 @@
       v-if="currentParticipation && editParticipationSelectionDialog"
       v-model="editParticipationSelectionDialog"
       :participation="currentParticipation"
+      :shiftIds="currentEnrollment ? currentEnrollment.shiftIds : []"
       v-on:save-participation="onSaveParticipation"
       v-on:close-participation-dialog="onCloseParticipationDialog"
     />
@@ -143,6 +144,7 @@ export default class InstitutionActivityEnrollmentsView extends Vue {
   search: string = '';
 
   currentParticipation: Participation | null = null;
+  currentEnrollment: Enrollment | null = null;
   editParticipationSelectionDialog: boolean = false;
   editParticipationDeletionDialog: boolean = false;
   showVolunteerRatingDialog: boolean = false;
@@ -213,6 +215,7 @@ export default class InstitutionActivityEnrollmentsView extends Vue {
 
   async selectParticipant(enrollment: Enrollment) {
     let activityId = enrollment.activityId;
+    this.currentEnrollment = enrollment;
     let volunteerId = enrollment.volunteerId;
 
     let existingParticipation = this.participations.find(
@@ -221,32 +224,22 @@ export default class InstitutionActivityEnrollmentsView extends Vue {
 
     if (existingParticipation) {
       this.currentParticipation = existingParticipation;
-      this.currentParticipation.activityId = activityId;
+      this.currentParticipation.enrollmentId = enrollment.id;
       this.currentParticipation.volunteerId = volunteerId;
       this.editParticipationSelectionDialog = true;
     } else if (this.checkIfActivityHasEnded()) {
       this.currentParticipation = new Participation();
       this.currentParticipation.activityId = activityId;
+      this.currentParticipation.enrollmentId = enrollment.id;
       this.currentParticipation.volunteerId = volunteerId;
       this.editParticipationSelectionDialog = true;
     } else {
-      this.createParticipation(activityId!, volunteerId!);
+      this.currentParticipation = new Participation();
+      this.currentParticipation.activityId = activityId;
+      this.currentParticipation.enrollmentId = enrollment.id;
+      this.currentParticipation.volunteerId = volunteerId;
+      this.editParticipationSelectionDialog = true;
     }
-  }
-
-  async createParticipation(activityId: number, volunteerId: number) {
-    this.currentParticipation = new Participation();
-    this.currentParticipation.activityId = activityId;
-    this.currentParticipation.volunteerId = volunteerId;
-    await RemoteServices.createParticipation(
-      this.currentParticipation!.activityId!,
-      this.currentParticipation!,
-    );
-    this.currentParticipation = null;
-    this.enrollments = await RemoteServices.getActivityEnrollments(activityId!);
-    this.participations = await RemoteServices.getActivityParticipations(
-      activityId!,
-    );
   }
 
   checkIfActivityHasEnded() {
@@ -263,33 +256,35 @@ export default class InstitutionActivityEnrollmentsView extends Vue {
 
   onCloseParticipationDialog() {
     this.currentParticipation = null;
+    this.currentEnrollment = null;
     this.editParticipationSelectionDialog = false;
     this.editParticipationDeletionDialog = false;
     this.showVolunteerRatingDialog = false;
   }
 
   async onSaveParticipation(participation: Participation) {
-    let enrollment = this.enrollments.find(
-      (e) => e.volunteerId === participation.volunteerId,
+    this.enrollments = await RemoteServices.getActivityEnrollments(
+      this.activity.id!,
     );
     this.participations = await RemoteServices.getActivityParticipations(
-      participation.activityId,
+      this.activity.id,
     );
-    if (enrollment) enrollment.participating = true;
 
     this.currentParticipation = null;
+    this.currentEnrollment = null;
     this.editParticipationSelectionDialog = false;
   }
 
   async onDeleteParticipation(participation: Participation) {
     this.participations = await RemoteServices.getActivityParticipations(
-      participation.activityId,
+      this.activity.id,
     );
     let enrollment = this.enrollments.find(
       (e) => e.volunteerId === participation.volunteerId,
     );
     if (enrollment) enrollment.participating = false;
     this.currentParticipation = null;
+    this.currentEnrollment = null;
     this.editParticipationDeletionDialog = false;
   }
 
