@@ -364,5 +364,113 @@ describe('Participation', () => {
 
   });
 
+  it('check participation limit invariant', () => {
+    const MEMBER_REVIEW_1 = 'The volunteer did a good job';
+    let targetShiftLabel = '';
+
+    cy.intercept('GET', '/activities/*/enrollments').as('enrollments');
+    cy.intercept('POST', '/participations/*/enrollment/*').as('participation');
+
+    // member login and check that there are 2 activities with 2 enrollments
+    cy.demoMemberLogin()
+    cy.get('[data-cy="institution"]').click();
+    cy.get('[data-cy="activities"]').click();
+    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
+      .should('have.length', 2)
+      .eq(0)
+      .children()
+      .eq(3)
+      .should('contain', 2)
+    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
+      .eq(1)
+      .children()
+      .eq(3)
+      .should('contain', 2)
+
+    // open shifts view for activity
+    cy.contains('[data-cy="memberActivitiesTable"] tbody tr td', 'A2')
+      .parent()
+      .find('[data-cy="showShifts"]').click()
+
+    // use first shift and assert its participants limit is 1
+    cy.get('[data-cy="activityShiftsTable"] tbody tr')
+      .first()
+      .children()
+      .eq(2)
+      .should('contain', '1')
+
+    // return to activities view
+    cy.get('[data-cy="getActivities"]').click();
+    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
+      .should('have.length', 2)
+
+    // open enrollments view for activity
+    cy.contains('[data-cy="memberActivitiesTable"] tbody tr td', 'A2')
+      .parent()
+      .find('[data-cy="showEnrollments"]').click()
+    cy.wait('@enrollments');
+
+    // ensure activity has 2 enrollments and no participation at start
+    cy.get('[data-cy="activityEnrollmentsTable"] tbody tr')
+      .should('have.length', 2)
+    cy.get('[data-cy="selectParticipantButton"]').should('have.length', 2);
+
+    // capture the first shift label from first enrollment dialog
+    cy.get('[data-cy="selectParticipantButton"]').first().click();
+    cy.get('[data-cy="shiftOptions"]').click();
+    cy.get('.v-list-item:visible')
+      .should('have.length.at.least', 1)
+      .first()
+      .invoke('text')
+      .then((labelText) => {
+        targetShiftLabel = labelText.trim();
+        expect(targetShiftLabel).to.not.equal('');
+        cy.wrap(targetShiftLabel).as('targetShiftLabel');
+      });
+    cy.get('body').type('{esc}');
+    cy.contains('button', 'Close').click();
+
+    // check that first enrollment has that shift option
+    cy.get('[data-cy="selectParticipantButton"]').first().click();
+
+    cy.get('[data-cy="shiftOptions"]').then(() => {
+      cy.get('[data-cy="shiftOptions"]').click({ force: true });
+    });
+    cy.get('@targetShiftLabel').then((savedTargetShiftLabel) => {
+      cy.contains('.v-list-item:visible', savedTargetShiftLabel).should('exist');
+    });
+    cy.get('body').type('{esc}');
+    cy.contains('button', 'Close').click();
+
+    // create participation for first enrollment on that shift
+    cy.get('[data-cy="selectParticipantButton"]').eq(1).click();
+    // write ranking
+    cy.get('[data-cy="participantsNumberInput"]').type(3);
+    // write review
+    cy.get('[data-cy="participantsReviewInput"]').type(MEMBER_REVIEW_1);
+    // select target shift
+    cy.get('[data-cy="shiftOptions"]').click();
+    cy.get('@targetShiftLabel').then((savedTargetShiftLabel) => {
+      cy.contains('.v-list-item:visible', savedTargetShiftLabel).click();
+    });
+    cy.get('body').type('{esc}');
+    // create participation
+    cy.get('[data-cy="createParticipation"]').click();
+    cy.wait('@participation');
+
+    // now the other participant should not have that same shift available
+    cy.get('[data-cy="selectParticipantButton"]').first().click();
+
+    cy.get('[data-cy="shiftOptions"]').then(() => {
+      cy.get('[data-cy="shiftOptions"]').click({ force: true });
+    });
+    cy.get('@targetShiftLabel').then((savedTargetShiftLabel) => {
+      cy.contains('.v-list-item:visible', savedTargetShiftLabel).should('not.exist');
+    });
+    cy.get('body').type('{esc}');
+
+    cy.logout();
+
+  });
 
 });

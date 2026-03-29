@@ -113,13 +113,22 @@ export default class ParticipationSelectionDialog extends Vue {
     }
   }
 
+  getShiftParticipationsCount(shift: Shift) {
+    return this.participations.filter((participation) => participation.shiftId === shift.id).length;
+  }
+
+  isShiftSelectable(shift: Shift): boolean {
+    return shift.participantsLimit > this.getShiftParticipationsCount(shift);
+  }
+
   async getShifts() {
     try {
       this.rawShifts = await RemoteServices.getShiftsByActivity(
         this.editParticipation.activityId!,
       ).then((shifts) =>
         shifts.filter((shift) =>
-          this.shiftIds.includes(shift.id!),
+          this.shiftIds.includes(shift.id!) &&
+          this.isShiftSelectable(shift),
         ),
       );
     } catch (error) {

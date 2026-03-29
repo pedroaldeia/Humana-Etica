@@ -221,7 +221,7 @@ Cypress.Commands.add('createDatabaseInfoForParticipations', () => {
   })
   cy.task('queryDatabase', {
     query: "INSERT INTO " + ACTIVITY_COLUMNS + generateActivityTuple(2, "A2", "Has no vacancies", dayBeforeYesterday.toISOString(), yesterday.toISOString(),
-      yesterday.toISOString(), 1, 1),
+      yesterday.toISOString(), 2, 1),
     credentials: credentials,
   })
   cy.task('queryDatabase', {
@@ -262,10 +262,6 @@ Cypress.Commands.add('createDatabaseInfoForParticipations', () => {
   })
   cy.task('queryDatabase', {
     query: "INSERT INTO " + PARTICIPATION_COLUMNS + generateParticipationTuple(5, 2, 1),
-    credentials: credentials,
-  })
-  cy.task('queryDatabase', {
-    query: "INSERT INTO " + PARTICIPATION_COLUMNS + generateParticipationTuple(6, 3, 2),
     credentials: credentials,
   })
 });
