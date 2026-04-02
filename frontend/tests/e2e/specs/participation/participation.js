@@ -3,16 +3,8 @@ describe('Participation', () => {
     cy.deleteAllButArs()
     cy.createDemoEntities();
     cy.createDatabaseInfoForParticipations()
-  });
 
-  afterEach(() => {
-    cy.deleteAllButArs()
-  });
-
-  it('create participation', () => {
-    const MEMBER_REVIEW_1 = 'The volunteer did a good job';
-
-    cy.intercept('GET', '/activities/1/enrollments').as('enrollments');
+    cy.intercept('GET', '/activities/*/enrollments').as('enrollments');
     cy.intercept('POST', '/participations/*/enrollment/*').as('participation');
 
     // member login and check that there are 2 activities with 2 enrollments
@@ -30,6 +22,14 @@ describe('Participation', () => {
       .children()
       .eq(3)
       .should('contain', 2)
+  });
+
+  afterEach(() => {
+    cy.deleteAllButArs()
+  });
+
+  it('create participation', () => {
+    const MEMBER_REVIEW_1 = 'The volunteer did a good job';
 
     // open enrollments view for first activity
     cy.get('[data-cy="memberActivitiesTable"] tbody tr')
@@ -82,26 +82,6 @@ describe('Participation', () => {
     const MEMBER_REVIEW_1 = 'The volunteer did an okay job';
     const MEMBER_REVIEW_2 = 'The volunteer did a good job';
     const VOLUNTEER_REVIEW = 'The activity was well organized';
-
-  cy.intercept('GET', '/activities/1/enrollments').as('enrollments');
-  cy.intercept('POST', '/participations/*/enrollment/*').as('participation');
-
-
-    // member login and check that there are 2 activities with 2 enrollments
-    cy.demoMemberLogin()
-    cy.get('[data-cy="institution"]').click();
-    cy.get('[data-cy="activities"]').click();
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .should('have.length', 2)
-      .eq(0)
-      .children()
-      .eq(3)
-      .should('contain', 2)
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .eq(1)
-      .children()
-      .eq(3)
-      .should('contain', 2)
 
     // open enrollments view for first activity
     cy.get('[data-cy="memberActivitiesTable"] tbody tr')
@@ -284,25 +264,6 @@ describe('Participation', () => {
   it('delete participation', () => {
     const MEMBER_REVIEW_1 = 'The volunteer did an okay job';
 
-    cy.intercept('GET', '/activities/1/enrollments').as('enrollments');
-    cy.intercept('POST', '/participations/*/enrollment/*').as('participation');
-
-    // member login and check that there are 2 activities with 2 enrollments
-    cy.demoMemberLogin()
-    cy.get('[data-cy="institution"]').click();
-    cy.get('[data-cy="activities"]').click();
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .should('have.length', 2)
-      .eq(0)
-      .children()
-      .eq(3)
-      .should('contain', 2)
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .eq(1)
-      .children()
-      .eq(3)
-      .should('contain', 2)
-
     // open enrollments view for first activity
     cy.get('[data-cy="memberActivitiesTable"] tbody tr')
       .eq(0)
@@ -367,25 +328,6 @@ describe('Participation', () => {
   it('check participation limit invariant', () => {
     const MEMBER_REVIEW_1 = 'The volunteer did a good job';
     let targetShiftLabel = '';
-
-    cy.intercept('GET', '/activities/*/enrollments').as('enrollments');
-    cy.intercept('POST', '/participations/*/enrollment/*').as('participation');
-
-    // member login and check that there are 2 activities with 2 enrollments
-    cy.demoMemberLogin()
-    cy.get('[data-cy="institution"]').click();
-    cy.get('[data-cy="activities"]').click();
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .should('have.length', 2)
-      .eq(0)
-      .children()
-      .eq(3)
-      .should('contain', 2)
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .eq(1)
-      .children()
-      .eq(3)
-      .should('contain', 2)
 
     // open shifts view for activity
     cy.contains('[data-cy="memberActivitiesTable"] tbody tr td', 'A2')
@@ -458,8 +400,15 @@ describe('Participation', () => {
     cy.get('[data-cy="createParticipation"]').click();
     cy.wait('@participation');
 
+    // wait for async refresh 
+    cy.contains('[data-cy="activityEnrollmentsTable"] tbody tr td', 'DEMO-VOLUNTEER-3')
+      .parent()
+      .should('contain', 'true');
+    cy.get('[data-cy="selectParticipantButton"]').should('have.length', 1);
+
     // now the other participant should not have that same shift available
     cy.get('[data-cy="selectParticipantButton"]').first().click();
+    cy.get('.v-dialog--active').should('be.visible');
 
     cy.get('[data-cy="shiftOptions"]').then(() => {
       cy.get('[data-cy="shiftOptions"]').click({ force: true });

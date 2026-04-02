@@ -181,7 +181,6 @@
 import { Component, Vue } from 'vue-property-decorator';
 import RemoteServices from '@/services/RemoteServices';
 import Activity from '@/models/activity/Activity';
-import { show } from 'cli-cursor';
 import EnrollmentDialog from '@/views/volunteer/EnrollmentDialog.vue';
 import Enrollment from '@/models/enrollment/Enrollment';
 import AssessmentDialog from '@/views/volunteer/AssessmentDialog.vue';
@@ -198,7 +197,6 @@ import Report from '@/models/report/Report';
     'participation-dialog': ParticipationDialog,
     'report-dialog': ReportDialog,
   },
-  methods: { show },
 })
 export default class VolunteerEnrollmentsView extends Vue {
   activities: Activity[] = [];

@@ -7,6 +7,20 @@ describe('Shift', () => {
   const SHIFT_PARTICIPANTS_LIMIT_EXCEEDS_ACTIVITY_PARTICIPANTS_LIMIT =
     'Total participants of shifts exceeds activity limit'
 
+  const shiftTimes = () => {
+    const start = new Date();
+    start.setDate(start.getDate() + 1);
+    start.setHours(10, 0, 0, 0);
+
+    const end = new Date(start);
+    end.setHours(11, 0, 0, 0);
+
+    return {
+      startTime: start.toISOString(),
+      endTime: end.toISOString(),
+    };
+  };
+
   const parseTableDateTime = (formattedDateTime) => {
     const [datePart, timePart] = formattedDateTime.split(' ');
     const [year, month, day] = datePart.split('-').map(Number);
@@ -26,6 +40,13 @@ describe('Shift', () => {
   });
 
   it('successfully creates a shift for an existing activity', () => {
+    const { startTime, endTime } = shiftTimes();
+
+    cy.intercept('POST', /\/activities\/\d+\/shift$/, (req) => {
+      req.body.startTime = startTime;
+      req.body.endTime = endTime;
+    }).as('createShiftSuccess');
+
     cy.openShiftDialogForActivity(ACTIVITY_NAME);
 
     cy.get('[data-cy="locationInput"]').clear().type(SHIFT_LOCATION);
@@ -44,6 +65,9 @@ describe('Shift', () => {
       .click({ force: true });
 
     cy.get('[data-cy="saveShift"]').should('not.be.disabled').click();
+    cy.wait('@createShiftSuccess')
+      .its('response.statusCode')
+      .should('be.oneOf', [200, 201]);
 
     // --- ASSERTS ---
     cy.get('.shift-dialog').should('not.exist');
@@ -271,6 +295,7 @@ describe('Shift', () => {
   it('check error when sum of shift participants limits exceeds activity limit', () => {
     const FIRST_SHIFT_LOCATION = `${SHIFT_LOCATION} - A`;
     const SECOND_SHIFT_LOCATION = `${SHIFT_LOCATION} - B`;
+    const { startTime, endTime } = shiftTimes();
 
     cy.demoMemberLogin();
 
@@ -282,6 +307,11 @@ describe('Shift', () => {
       .parent()
       .find('[data-cy="showShifts"]')
       .click();
+
+    cy.intercept('POST', /\/activities\/\d+\/shift$/, (req) => {
+      req.body.startTime = startTime;
+      req.body.endTime = endTime;
+    }).as('createFirstShift');
 
     // Create first valid shift (participants limit 3).
     cy.get('[data-cy="newShift"]').click();
@@ -303,6 +333,9 @@ describe('Shift', () => {
       .click({ force: true });
 
     cy.get('[data-cy="saveShift"]').should('not.be.disabled').click();
+    cy.wait('@createFirstShift')
+      .its('response.statusCode')
+      .should('be.oneOf', [200, 201]);
     cy.get('.shift-dialog').should('not.exist');
 
     // Try creating second shift with participants limit 3.
@@ -325,8 +358,16 @@ describe('Shift', () => {
       .eq(1)
       .click({ force: true });
 
+    cy.intercept('POST', /\/activities\/\d+\/shift$/, (req) => {
+      req.body.startTime = startTime;
+      req.body.endTime = endTime;
+    }).as('createSecondShiftExceedsLimit');
+
     // --- ASSERTS ---
     cy.get('[data-cy="saveShift"]').should('be.enabled').click();
+    cy.wait('@createSecondShiftExceedsLimit')
+      .its('response.statusCode')
+      .should('eq', 400);
 
     cy.get('.v-alert.error:visible')
       .should('contain', SHIFT_PARTICIPANTS_LIMIT_EXCEEDS_ACTIVITY_PARTICIPANTS_LIMIT);
