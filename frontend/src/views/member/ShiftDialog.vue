@@ -54,6 +54,10 @@
                     !v ||
                     v.length <= 200 ||
                     'Location must be at most 200 characters',
+                  (v) =>
+                    !v ||
+                    v.length >= 20 ||
+                    'Location must be at least 20 characters',
                 ]"
                 required
                 v-model="shift.location"
@@ -74,7 +78,7 @@
           @click="createShift"
           data-cy="saveShift"
         >
-          Create
+          Save
         </v-btn>
       </v-card-actions>
     </v-card>

@@ -170,9 +170,9 @@ describe('Enrollment', () => {
     cy.get('[data-cy="memberActivitiesTable"] tbody tr')
       .eq(1)
       .find('[data-cy="showEnrollments"]').click()
-    
-    cy.get('[data-cy="memberActivitiesTable"] tbody tr')
-      .should('have.length', 0)
+
+    cy.get('[data-cy="activityEnrollmentsTable"]')
+      .should('contain', 'No data available')
 
     cy.logout();
     

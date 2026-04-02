@@ -227,13 +227,7 @@ export default class InstitutionActivityEnrollmentsView extends Vue {
       this.currentParticipation.enrollmentId = enrollment.id;
       this.currentParticipation.volunteerId = volunteerId;
       this.editParticipationSelectionDialog = true;
-    } else if (this.checkIfActivityHasEnded()) {
-      this.currentParticipation = new Participation();
-      this.currentParticipation.activityId = activityId;
-      this.currentParticipation.enrollmentId = enrollment.id;
-      this.currentParticipation.volunteerId = volunteerId;
-      this.editParticipationSelectionDialog = true;
-    } else {
+    } else  {
       this.currentParticipation = new Participation();
       this.currentParticipation.activityId = activityId;
       this.currentParticipation.enrollmentId = enrollment.id;
